@@ -41,7 +41,7 @@ CREDITS=(
   "B.E. Computer Science (Cybersecurity)"
   "Sri Shakthi Institute of Engineering and Technology"
   ""
-  "Stack: Flask · SQLite · Docker · ttyd · nginx"
+  "Stack: FastAPI · SQLite · Docker · ttyd · nginx"
   ""
   "Your progress is saved automatically."
   "docker compose down will NOT erase your work."
@@ -60,5 +60,6 @@ sleep 0.4
 
 STUDENT_REPO="/data/repo"
 mkdir -p "$STUDENT_REPO"
+git init -q --bare -b main /data/practice.git
 cd "$STUDENT_REPO" || cd /data
 exec bash

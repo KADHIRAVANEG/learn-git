@@ -4,8 +4,6 @@ server.py -- one-command bootstrap for testing learn-git locally.
 
 Handles everything docker-compose.yml assumes is already done by hand:
   - creates .env from .env.example if missing, with a real random SECRET_KEY
-  - creates the students-data/ directory and fills in STUDENTS_HOST_PATH
-    with its actual absolute path (the #1 recurring setup mistake)
   - builds the workspace image (needed before api can spin up students)
   - brings the whole stack up
 
@@ -28,7 +26,6 @@ import sys
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 ENV_PATH = os.path.join(REPO_ROOT, ".env")
 ENV_EXAMPLE_PATH = os.path.join(REPO_ROOT, ".env.example")
-STUDENTS_DATA_DIR = os.path.join(REPO_ROOT, "students-data")
 
 
 def run(cmd, **kwargs):
@@ -66,10 +63,6 @@ def ensure_env():
 
     secret_key = secrets.token_hex(32)
     content = content.replace(
-        "STUDENTS_HOST_PATH=/absolute/path/to/learn-git/students-data",
-        f"STUDENTS_HOST_PATH={STUDENTS_DATA_DIR}",
-    )
-    content = content.replace(
         "SECRET_KEY=change-me-to-a-long-random-string",
         f"SECRET_KEY={secret_key}",
     )
@@ -77,13 +70,8 @@ def ensure_env():
     with open(ENV_PATH, "w") as f:
         f.write(content)
 
-    print(f"Created .env with STUDENTS_HOST_PATH={STUDENTS_DATA_DIR} and a fresh random SECRET_KEY.")
+    print("Created .env with a fresh random SECRET_KEY.")
     print("Edit .env afterward if you want to set ADMIN_REG_NOS or change anything else.")
-
-
-def ensure_students_dir():
-    os.makedirs(STUDENTS_DATA_DIR, exist_ok=True)
-    print(f"students-data directory ready at {STUDENTS_DATA_DIR}")
 
 
 def main():
@@ -95,7 +83,6 @@ def main():
 
     check_docker()
     ensure_env()
-    ensure_students_dir()
 
     print("\nBuilding the per-student workspace image...")
     run(["docker", "compose", "build", "workspace-image"])

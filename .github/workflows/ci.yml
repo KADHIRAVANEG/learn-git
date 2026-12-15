@@ -32,7 +32,7 @@ jobs:
           echo "Python syntax and linting OK"
 
       - name: Run Tests
-        run: pytest api/tests/
+        run: python -m pytest api/tests/
 
       - name: Validate tasks.json
         run: |
@@ -54,6 +54,9 @@ jobs:
           docker compose build api
           docker compose build webapp
           echo "All images built successfully"
+
+      - name: Walk through every Git exercise
+        run: COURSE_IMAGE=learn-git-workspace:latest python -m pytest -q api/tests/test_course.py api/tests/test_exams.py
 
       - name: Smoke test api starts
         run: |

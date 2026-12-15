@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 import json
 import os
-from ..db import get_db, Progress
+from ..db import get_db, Progress, Attempt
 from ..deps import get_current_user
 from ..utils import touch_last_seen
 from ..validators import VALIDATORS
@@ -39,6 +39,10 @@ def check_task(task_id: str, user_id: str = Depends(get_current_user), db: Sessi
     task = TASKS.get(task_id)
     if not task:
         raise HTTPException(status_code=404, detail={"error": "unknown task"})
+    if task.get("prereq") and not db.get(Progress, (user_id, task["prereq"])):
+        raise HTTPException(409, "Complete the preceding exercise first.")
+    if db.get(Progress, (user_id, task_id)):
+        return {"task_id": task_id, "passed": True}
     if not workspace_manager.workspace_container_exists(user_id):
         raise HTTPException(status_code=503, detail={"error": "your terminal is not running — please reload the page to reconnect"})
 
@@ -47,10 +51,41 @@ def check_task(task_id: str, user_id: str = Depends(get_current_user), db: Sessi
         raise HTTPException(status_code=500, detail={"error": "no validator"})
 
     passed = validator(user_id, task.get("check_args", {}))
+    db.add(Attempt(user_id=user_id, task_id=task_id, passed=bool(passed)))
     if passed:
         existing = db.query(Progress).filter(Progress.user_id == user_id, Progress.task_id == task_id).first()
         if not existing:
             db.add(Progress(user_id=user_id, task_id=task_id))
-            db.commit()
+    db.commit()
 
-    return {"task_id": task_id, "passed": passed}
+    return {"task_id": task_id, "passed": bool(passed), "feedback": "Completed" if passed else task["clue"]}
+
+
+@router.get("/history")
+def history(repo: str = "main", user_id: str = Depends(get_current_user)):
+    args = ["-C", repo] if repo in ("practice", "lab") else []
+    ok, graph = workspace_manager.run_git_in_container(
+        user_id, *args, "log", "--all", "--graph", "--decorate=short", "--oneline", "--no-color", "-20")
+    return {"graph": graph[:6000] if ok else ""}
+
+
+@router.get("/commits")
+def commits(repo: str = "main", user_id: str = Depends(get_current_user)):
+    if repo not in {"main", "practice", "lab"}:
+        raise HTTPException(400, "Unknown repository")
+    args = ["-C", repo] if repo != "main" else []
+    ok, root = workspace_manager.run_git_in_container(user_id, *args, "rev-parse", "--show-toplevel")
+    expected = "/data/repo" if not args else f"/data/repo/{repo}"
+    if not ok or root != expected:
+        return []
+    ok, raw = workspace_manager.run_git_in_container(
+        user_id, *args, "log", "--all", "--topo-order", "--no-color", "-60", "--format=%H%x00%P%x00%D%x00%an%x00%ai%x00%s")
+    if not ok:
+        return []
+    rows = []
+    for line in raw.split("\n"):
+        fields = line.split("\x00", 5)
+        if len(fields) == 6:
+            sha, parents, refs, author, date, subject = fields
+            rows.append(dict(sha=sha, parents=parents.split(), refs=refs[:250], author=author[:100], date=date, subject=subject[:300]))
+    return rows

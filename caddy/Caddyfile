@@ -9,6 +9,19 @@
         reverse_proxy api:5000
     }
 
+    @exam path_regexp exam ^/exam-terminal/([a-f0-9]+)/(.*)$
+    handle @exam {
+        forward_auth api:5000 {
+            uri /api/internal/authorize-exam
+            header_up X-Exam-Token {re.exam.1}
+            copy_headers Authorization
+            header_up -Upgrade
+            header_up -Connection
+        }
+        rewrite * /{re.exam.2}
+        reverse_proxy exam-{re.exam.1}:7681
+    }
+
     # Reverse proxy to workspaces
     @terminal path_regexp term ^/terminal/(?P<reguser>[A-Za-z0-9_-]+)/(?P<rest>.*)$
     handle @terminal {

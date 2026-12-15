@@ -1,9 +1,13 @@
+import csv
+import io
+from collections import defaultdict
+from fastapi.responses import Response
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 import os
-from ..db import get_db, User, Progress
+from ..db import get_db, User, Progress, Attempt, Member, Sitting
 from ..deps import get_admin_user
 from ..utils import generate_recovery_code, get_password_hash
 import api.workspace_manager as workspace_manager
@@ -28,8 +32,11 @@ def admin_students(admin_user: str = Depends(get_admin_user), db: Session = Depe
     users = db.query(User).order_by(User.created_at).all()
     total_tasks = len(TASKS)
     out = []
+    by_user = defaultdict(list)
+    for record in db.query(Progress).order_by(Progress.completed_at):
+        by_user[record.user_id].append(record)
     for u in users:
-        done = db.query(Progress).filter(Progress.user_id == u.reg_no).order_by(Progress.completed_at).all()
+        done = by_user[u.reg_no]
         last_activity = done[-1].completed_at if done else None
         out.append({
             "reg_no": u.reg_no, "is_admin": u.is_admin, "created_at": u.created_at,
@@ -49,7 +56,11 @@ def admin_delete_student(reg_no: str, request: Request, admin_user: str = Depend
     if not user:
         raise HTTPException(status_code=404, detail={"error": "no such student"})
 
+    if db.query(Sitting).filter_by(student=reg_no).first():
+        raise HTTPException(409, "This student has exam records. Archive them before deleting the account.")
     db.delete(user)
+    db.query(Attempt).filter_by(user_id=reg_no).delete()
+    db.query(Member).filter_by(user_id=reg_no).delete()
     db.query(Progress).filter(Progress.user_id == reg_no).delete()
     db.commit()
 
@@ -88,7 +99,7 @@ def admin_metrics(admin_user: str = Depends(get_admin_user), db: Session = Depen
     try:
         cm = workspace_manager.get_metrics()
     except Exception:
-        return {"error": "failed to gather metrics"}
+        raise HTTPException(503, "Metrics unavailable")
 
     workspaces = cm.get("workspaces", [])
     running = [w for w in workspaces if w.get("status") == "running"]
@@ -115,3 +126,31 @@ def admin_stop_terminal(reg_no: str, admin_user: str = Depends(get_admin_user)):
         return {"ok": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail={"error": str(e)})
+
+
+@router.get("/progress.csv")
+def export_progress(admin_user: str = Depends(get_admin_user), db: Session = Depends(get_db)):
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Registration", "Completed", "Total", "Last seen", *[task["id"] for task in TASKS]])
+    for row in admin_students(admin_user, db):
+        if row["is_admin"]:
+            continue
+        name = row["reg_no"]
+        if name.startswith(("-", "+", "=", "@")):
+            name = "'" + name
+        writer.writerow([name, row["completed_count"], row["total_tasks"], row["last_seen"],
+                         *[int(task["id"] in row["completed_tasks"]) for task in TASKS]])
+    return Response(output.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=progress.csv"})
+
+
+@router.get("/lessons")
+def lessons(admin_user: str = Depends(get_admin_user), db: Session = Depends(get_db)):
+    from sqlalchemy import func
+    counts = db.query(Attempt.task_id, func.count(), func.count(func.distinct(Attempt.user_id))).join(
+        User, User.reg_no == Attempt.user_id).filter(User.is_admin.is_(False)).group_by(Attempt.task_id)
+    attempts = {task: (total, learners) for task, total, learners in counts}
+    completed = dict(db.query(Progress.task_id, func.count()).join(
+        User, User.reg_no == Progress.user_id).filter(User.is_admin.is_(False)).group_by(Progress.task_id).all())
+    return [{"title": t["title"], "attempts": attempts.get(t["id"], (0, 0))[0],
+             "learners": attempts.get(t["id"], (0, 0))[1], "completed": completed.get(t["id"], 0)} for t in TASKS]

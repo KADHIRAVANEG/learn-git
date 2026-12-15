@@ -1,0 +1,421 @@
+.studio {
+  --line: #2b3747;
+  --mint: #79e2cb;
+  --panel: #151d2a;
+  --dim: #a6b6cc;
+  background: #0e1420;
+  color: #e8effa;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+}
+.studio :focus-visible {
+  outline: 2px solid #ffbf80;
+  outline-offset: -2px;
+}
+.studio button,
+.studio header,
+.studio .bar,
+.studio .buttons,
+.studio .toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.studio button {
+  padding: 7px 9px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.studio button:hover:enabled,
+.studio .options a:hover {
+  background: #263345;
+}
+.studio button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.studio .lucide {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.studio .end {
+  margin-left: auto;
+}
+.studio header,
+.studio .bar {
+  flex-shrink: 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 0 16px;
+  height: 46px;
+  font-weight: 600;
+}
+.studio header {
+  height: 60px;
+  padding: 0 22px;
+  background: #111926;
+}
+.studio header b {
+  font-size: 20px;
+  letter-spacing: -1px;
+}
+.studio header .mark {
+  width: 26px;
+  height: 26px;
+  color: var(--mint);
+}
+.studio header span,
+.studio .tier span {
+  color: var(--dim);
+  font-weight: 400;
+  font-size: 13px;
+}
+.studio header .end {
+  color: #ffd595;
+}
+.studio progress {
+  margin-left: 30px;
+  accent-color: var(--mint);
+  height: 6px;
+  width: 15vw;
+}
+.studio progress::-webkit-progress-bar {
+  background: #303c4e;
+  border-radius: 4px;
+}
+.studio progress::-webkit-progress-value {
+  background: var(--mint);
+  border-radius: 4px;
+}
+.studio main {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.studio aside {
+  background: var(--panel);
+  flex-shrink: 0;
+  overflow: auto;
+  max-width: 55vw;
+}
+.studio article {
+  padding: 26px 23px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(145deg, #1b303b, #161f2d 66%);
+}
+.studio small {
+  font:
+    13px ui-monospace,
+    monospace;
+  color: var(--mint);
+  text-transform: capitalize;
+}
+.studio h1 {
+  font-size: clamp(22px, 2vw, 29px);
+  font-weight: 650;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+  margin: 14px 0;
+}
+.studio article p,
+.studio dialog p {
+  color: #c2d0e2;
+  line-height: 1.7;
+}
+.studio article code {
+  background: #0e1926;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #abe6ff;
+  overflow-wrap: anywhere;
+}
+.studio .buttons {
+  margin-top: 21px;
+}
+.studio .buttons button {
+  border: 1px solid #425064;
+  padding: 9px 14px;
+  font-weight: 600;
+}
+.studio .buttons .primary {
+  color: #112525;
+  background: var(--mint);
+  border-color: transparent;
+}
+.studio .buttons .primary:hover {
+  background: #a3efde;
+}
+.studio .clue {
+  padding: 12px 15px;
+  background: #312b27;
+  color: #ffd599;
+  margin-top: 16px;
+  border-left: 3px solid #ffbd79;
+}
+.studio nav {
+  padding: 6px 12px 20px;
+}
+.studio nav .bar {
+  padding: 0 9px;
+  border: 0;
+  color: #adbed5;
+}
+.studio nav button {
+  width: 100%;
+  text-align: left;
+}
+.studio .tier {
+  font-weight: 600;
+  text-transform: capitalize;
+  padding: 11px 8px;
+}
+.studio .tier[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.studio .lesson {
+  padding: 8px 10px 8px 25px;
+  font-size: 13px;
+  color: #c2d0e2;
+}
+.studio .lesson span,
+.studio .lesson svg {
+  width: 16px;
+  text-align: center;
+}
+.studio .lesson[aria-current="true"] {
+  background: #1b3e42;
+  color: var(--mint);
+}
+.studio .bench,
+.studio .history {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  position: relative;
+}
+.studio .history {
+  height: 100%;
+}
+.studio iframe {
+  background: black;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.studio .split {
+  touch-action: none;
+  background: var(--line);
+  flex-shrink: 0;
+}
+.studio .split:hover,
+.studio .split:active {
+  background: var(--mint);
+}
+.studio .row {
+  height: 5px;
+  cursor: row-resize;
+}
+.studio .col {
+  width: 5px;
+  cursor: col-resize;
+}
+.studio .options,
+.studio dialog,
+.studio .toast {
+  background: #1b2737;
+  color: #edf4fa;
+  border: 1px solid #455268;
+  border-radius: 10px;
+  box-shadow: 0 12px 35px #0006;
+}
+.studio .options {
+  position: absolute;
+  right: 18px;
+  top: 43px;
+  padding: 8px;
+  z-index: 2;
+  font-weight: 400;
+}
+.studio .options button {
+  width: 100%;
+}
+.studio .options a,
+.studio .options p {
+  display: block;
+  padding: 8px;
+}
+.studio .options p {
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+}
+.studio dialog {
+  margin: auto;
+  width: min(390px, 90vw);
+  padding: 24px;
+}
+.studio dialog::backdrop {
+  background: #030914a6;
+}
+.studio .toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 12px 8px 20px;
+  width: max-content;
+  max-width: 94vw;
+  z-index: 4;
+}
+.studio select {
+  background: #222f42;
+  border-radius: 5px;
+  padding: 4px 10px;
+  font: 13px monospace;
+}
+.studio .timeline {
+  overflow: auto;
+  flex: 1;
+}
+.studio .timeline p {
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--dim);
+}
+.studio .commits {
+  flex: 1;
+  min-width: 200px;
+}
+.studio .commits button {
+  width: 100%;
+  height: 40px;
+  font-size: 13px;
+  border-bottom: 1px solid #202938;
+}
+.studio .commits button[aria-pressed="true"] {
+  background: #223349;
+}
+.studio .commits span,
+.studio .commits small,
+.studio .detail {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio .commits small {
+  max-width: 42%;
+  background: #17363a;
+  padding: 1px 6px;
+  border-radius: 4px;
+  text-transform: none;
+}
+.studio .detail {
+  background: #243246;
+  color: #bde3ff;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.studio.zen aside,
+.studio.zen header,
+.studio.zen .split {
+  display: none;
+}
+@media (max-width: 760px) {
+  .studio:not(.zen) {
+    overflow: auto;
+  }
+  .studio:not(.zen) main {
+    display: block;
+    flex: none;
+  }
+  .studio aside {
+    width: 100% !important;
+    max-width: none;
+  }
+  .studio nav {
+    max-height: 170px;
+    overflow: auto;
+  }
+  .studio .bench {
+    height: 82dvh;
+  }
+  .studio .graph {
+    min-height: 175px;
+  }
+  .studio header {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .studio header .end span,
+  .studio progress,
+  .studio .split {
+    display: none;
+  }
+  .studio header b {
+    font-size: 17px;
+  }
+  .studio article {
+    padding: 18px;
+  }
+  .studio .bar {
+    padding: 0 8px;
+    gap: 5px;
+  }
+}
+.studio dialog {
+  width: min(460px, 94vw);
+  max-height: 85dvh;
+  overflow: auto;
+}
+.studio .certificate {
+  display: none;
+}
+@media print {
+  .studio > main,
+  .studio > header,
+  .studio dialog > *:not(.certificate),
+  .studio .toast {
+    display: none;
+  }
+  .studio dialog[open] {
+    position: static;
+    max-height: none;
+    width: 100%;
+    box-shadow: none;
+    border: 0;
+    background: white;
+    color: black;
+  }
+  .studio dialog::backdrop {
+    background: white;
+  }
+  .studio .certificate {
+    display: block;
+    padding: 60px 30px;
+    text-align: center;
+    border: 3px solid #28645d;
+  }
+  .studio .certificate p {
+    color: black;
+    margin: 20px 0;
+  }
+}
+@media (max-width: 420px) {
+  .studio header > span,
+  .studio header .end svg {
+    display: none;
+  }
+  .studio header button {
+    padding: 6px;
+  }
+}

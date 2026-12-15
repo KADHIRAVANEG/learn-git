@@ -19,3 +19,8 @@ EXPOSE 7681
 # ttyd exposes a real bash shell, rooted in this student's own repo folder.
 # credits.sh rolls a one-time intro, then execs into a normal shell there.
 CMD ["ttyd", "-p", "7681", "-W", "bash", "/usr/local/bin/credits.sh"]
+
+COPY checkpoint /usr/local/bin/checkpoint
+COPY git /usr/local/bin/git
+RUN chmod +x /usr/local/bin/checkpoint /usr/local/bin/git && adduser -D learner && cp /root/.gitconfig /home/learner/.gitconfig && chown learner /data /home/learner/.gitconfig
+USER learner
