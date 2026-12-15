@@ -1,40 +1,27 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+Only the latest main branch is maintained. Report vulnerabilities privately to the maintainer using the contact on the repository owner's GitHub profile. Include reproduction steps and the affected revision.
 
-This is an early-stage educational project. Only the latest commit on `main` is supported.
+## Access and data
 
-## Reporting a Vulnerability
+Signed sessions use SECRET_KEY. Authorization reloads the user from SQLite and checks a stamp derived from the password hash. Password resets invalidate existing sessions. New administrator names must be reserved in ADMIN_REG_NOS and provisioned with `docker compose exec api python -m api.provision`.
 
-If you find a security issue (auth bypass, injection, container escape, secrets exposure, etc.), please **do not** open a public GitHub issue.
+Passwords and recovery codes use Werkzeug password hashing. Recovery codes rotate after reset. Keep the replacement code because email recovery is unavailable.
 
-Instead:
-1. Email the maintainer directly (see repo owner's GitHub profile for contact) with a clear description and, if possible, reproduction steps.
-2. Allow a reasonable window to investigate and patch before any public disclosure.
+Caddy authorizes practice terminals for their owner or an administrator. Exam terminals require the owner, an open attempt and an unexpired deadline. The proxy supplies a separate credential to the exam terminal service.
 
-## Known Security Considerations (read before deploying publicly)
+## Workspaces
 
-**Fixed: cross-student data destruction.** Earlier versions mounted the *entire* shared students volume into every student's container at `/data` -- the per-student folder separation was only a convention (`cd /data/<reg_no>/repo`), not an actual filesystem boundary. A student running `rm -rf /*` (or even just `rm -rf /data/*`) as root in their own container could destroy every other student's repo, not just their own. This is now fixed: each student's container bind-mounts *only* `<STUDENTS_HOST_PATH>/<reg_no>` at `/data` -- they can no longer reach any other student's files even as root, because those files were never mounted into their container in the first place. Only the trusted `api` container still sees the full tree (needed to validate every student's tasks).
+Practice containers run as learner (UID 1000), with a private student volume at /data, CPU, memory and process limits, dropped capabilities and no-new-privileges. Exam containers use separate volumes and an independent timer. Grading stops the exam container and mounts its volume read-only in a separate container without networking.
 
-**Fixed: unauthenticated terminal access (previously present, now closed).** Earlier versions of `nginx.conf` routed `/terminal/<reg_no>/` straight to that student's container with no session check at all — anyone who knew or guessed a valid reg_no could open a live shell into that student's workspace without logging in. This is now closed with an `auth_request` gate: nginx calls `/api/internal/authorize-terminal` on every terminal request, which checks the caller's session cookie actually belongs to that reg_no (or that the caller is an admin) before proxying through. If you forked/copied this project before this fix, rebuild `nginx` and `api` and confirm `nginx.conf` contains an `auth_request` block before deploying.
+The internal Docker network restricts outbound access but does not isolate peers from each other. Containers share the host kernel. The API has access to the host Docker socket, which gives it control over the host daemon. Deploy on a dedicated host and treat API code execution as a host compromise.
 
-**Per-student workspace isolation (current state):** each student now gets their own dedicated container (`workspace-<reg_no>`), created on login/registration and reused afterward. Students cannot see or overwrite each other's repos — each writes only to `/data/<reg_no>/repo` on a shared volume, and `nginx` routes `/terminal/<reg_no>/` to that specific container by name. This closes the "shared workspace" gap from earlier versions of this project.
+## Current limits
 
-**New tradeoff this introduces: the Docker socket.** To launch per-student containers on demand, the `api` service needs to talk to the Docker daemon, so `docker-compose.yml` mounts `/var/run/docker.sock` into it. This is a significant privilege: **anything that can execute arbitrary code inside the `api` container can control the entire Docker host** (start/stop containers, mount host paths, effectively gain root on the server). Mitigations in place and recommended:
-- `api`'s only user input that reaches Docker is `reg_no`, which is strictly validated to `[A-Za-z0-9_-]+` before being used in a container/volume name (`workspace_manager.is_safe_reg_no`) — never pass unsanitized user input anywhere near the Docker API.
-- Per-student containers are started with CPU/memory limits (`mem_limit`, `nano_cpus` in `workspace_manager.py`) so one student can't exhaust the host.
-- Keep the `api` image's dependencies minimal and patched — a code-execution bug in `api` is now equivalent to a host compromise.
-- For a hardened production setup, consider replacing the direct socket mount with a scoped Docker API proxy (e.g. Tecnativa's docker-socket-proxy) that only allows the specific container/volume operations `workspace_manager.py` needs, rather than full daemon access.
+Practice command markers are writable by students. They support learning feedback and do not establish assessment integrity. Exam grading inspects repository state independently. Exams do not provide identity verification, browser restrictions or proctoring.
 
-Other items before deploying to AWS/a public server:
-- Set a strong, random `SECRET_KEY` via `.env` (never use the default dev key in production).
-- Set `COOKIE_SECURE=true` and serve everything over HTTPS (see DEPLOYMENT.md).
-- Restrict `CORS_ORIGIN` to your actual frontend domain instead of `*`.
-- Only `nginx`'s port 80/443 should be publicly reachable — `api`, `webapp`, and student `workspace-*` containers have no published ports and are only reachable through the proxy. Don't add `ports:` to those services when deploying.
-- **Fixed:** `/api/auth/login`, `/api/auth/register`, and `/api/auth/forgot-password` are now rate-limited in-app (see `rate_limit()` in `api/app.py`) — 8 login attempts / 5 registration or reset attempts per 5 minutes per IP. This is an in-memory limiter, and `api` now runs under gunicorn with multiple worker *processes* (see "Serving many concurrent students" below) -- each worker tracks its own counts independently, so the effective limit is roughly (configured limit × worker count), not a hard global cap. Good enough to slow down casual brute-forcing; move to a shared store (Redis) if you need a precise global limit.
-- **Fixed:** student containers now auto-stop after `IDLE_WORKSPACE_HOURS` (default 24h) of inactivity — a background thread in `api` sweeps hourly and stops (never removes or deletes data) any workspace container whose student hasn't loaded the dashboard or used their terminal recently. Their repo, on the host bind mount, is untouched; the container starts fresh again on next login.
-- **Self-service password reset** uses an 8-character recovery code (shown once, at registration) instead of email, since this app has no email/SMTP integration. The code is hashed at rest like a password. Tradeoffs to know: if a student loses their code, only an admin can get them back in (via the admin panel's reset, which also issues a fresh recovery code); if a student's code leaks, whoever has it can reset that account's password — treat it with the same care as a password.
+Authentication rate limits are stored in each API process and trust X-Real-IP when present. They are not a shared global limit. Use a trusted ingress and review proxy headers before public deployment. Terminal activity is recorded on authorization requests, not continuously for an established shell connection.
 
-## Password Storage
+## Operations
 
-Passwords are hashed with Werkzeug's `generate_password_hash` (PBKDF2) before storage — plaintext passwords are never stored or logged.
+Serve public installations over HTTPS, set COOKIE_SECURE=true and restrict CORS_ORIGIN. Keep the signing secret stable during active exams. Publish only Caddy's ports. Back up the database and private student and exam volumes. Checkpoints share the student's volume and do not replace independent backups. See [DEPLOYMENT.md](DEPLOYMENT.md) and [UPGRADE.md](UPGRADE.md).

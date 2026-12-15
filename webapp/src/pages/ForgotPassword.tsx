@@ -16,7 +16,7 @@ export default function ForgotPassword() {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/auth/reset-password', {
+      const res = await fetch('/api/auth/forgot-password', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -30,6 +30,7 @@ export default function ForgotPassword() {
         return;
       }
 
+      setRecoveryCode(data.new_recovery_code);
       setSuccess(true);
     } catch (err) {
       setError('Could not reach the server.');
@@ -47,7 +48,7 @@ export default function ForgotPassword() {
 
         {success ? (
           <div className="text-center">
-            <div className="text-green text-sm mb-4">Password reset successfully!</div>
+            <div className="text-green text-sm mb-4">Password reset successfully! Save your new recovery code <strong>{recoveryCode}</strong></div>
             <Link to="/login" className="w-full block py-2.5 bg-green text-white font-semibold rounded-md text-sm">
               Back to sign in
             </Link>

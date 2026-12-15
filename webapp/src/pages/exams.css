@@ -1,0 +1,155 @@
+.exam {
+  height: 100dvh;
+  overflow: auto;
+  background: #0e1420;
+  color: #e6eff9;
+  font: 15px/1.55 system-ui;
+}
+.exams-page {
+  max-width: 990px;
+  margin: auto;
+  padding: 32px 5%;
+}
+.exam a,
+.exam small,
+.exam summary {
+  color: #79e2cb;
+  cursor: pointer;
+}
+.exam a,
+.exam h2,
+.exam header,
+.exam [role="timer"] {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.exam h1 {
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -1px;
+  margin: 20px 0 6px;
+}
+.exam h2 {
+  font-weight: 600;
+  font-size: 19px;
+}
+.exam p {
+  color: #b9cbe0;
+  margin: 10px 0 16px;
+  overflow-wrap: anywhere;
+}
+.exam article,
+.exam form,
+.exam dialog {
+  color: inherit;
+  padding: 20px;
+  margin: 16px 0;
+  background: #182332;
+  border: 1px solid #344356;
+  border-radius: 10px;
+}
+.exam form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: end;
+}
+.exam form h2 {
+  grid-column: 1/-1;
+}
+.exam label {
+  min-width: 0;
+}
+.exam input:not([type="checkbox"]),
+.exam select {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  background: #0e1420;
+  border: 1px solid #40526a;
+  padding: 9px;
+  color-scheme: dark;
+}
+.exam button {
+  background: #79e2cb;
+  color: #112625;
+  padding: 9px 15px;
+  font-weight: 650;
+  border-radius: 7px;
+}
+.exam button:hover {
+  background: #a5efde;
+}
+.exam button:disabled {
+  opacity: 0.6;
+}
+.exam .urgent,
+.exam [role="alert"] {
+  color: #ff997d;
+}
+.exam.live,
+.exam .paper section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.exam header {
+  padding: 12px 24px;
+  border-bottom: 1px solid #344356;
+  flex-wrap: wrap;
+}
+.exam header h1 {
+  font-size: 19px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.exam [role="timer"] {
+  margin-left: auto;
+  font: 600 21px monospace;
+}
+.exam .paper {
+  display: grid;
+  grid-template-columns: minmax(300px, 32%) 1fr;
+  flex: 1;
+  min-height: 0;
+}
+.exam aside {
+  padding: 16px;
+  overflow: auto;
+}
+.exam section h2 {
+  font-size: 14px;
+  padding: 12px;
+  background: #182332;
+}
+.exam iframe {
+  flex: 1;
+  width: 100%;
+  background: black;
+}
+.exam dialog {
+  margin: auto;
+  width: min(400px, 96vw);
+}
+.exam dialog::backdrop {
+  background: #080d19bc;
+}
+@media (max-width: 700px) {
+  .exam form {
+    grid-template-columns: 1fr;
+  }
+  .exam .paper {
+    grid-template-columns: 100%;
+    grid-template-rows: 40% 60%;
+  }
+  .exam header {
+    padding: 8px;
+  }
+  .exam header h1 {
+    width: 100%;
+  }
+  .exam [role="timer"] {
+    margin: 0 auto 0 0;
+  }
+}

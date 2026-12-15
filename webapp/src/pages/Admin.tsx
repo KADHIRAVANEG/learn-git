@@ -1,3 +1,4 @@
+import Classrooms from "./Classrooms"
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -11,6 +12,7 @@ import {
 } from 'recharts';
 
 export default function Admin() {
+  const [lessons, setLessons] = useState<{title:string, attempts:number, learners:number, completed:number}[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -29,6 +31,8 @@ export default function Admin() {
       }
       const data = await r.json();
       setUsers(data);
+      const report = await fetch('/api/admin/lessons');
+      if (report.ok) setLessons(await report.json());
       setLoading(false);
       
       setMetricsLoading(true);
@@ -144,7 +148,7 @@ export default function Admin() {
   };
 
   return (
-    <div className="p-8 max-w-7xl mx-auto bg-bg min-h-screen text-text font-sans overflow-auto">
+    <div className="p-8 max-w-7xl mx-auto bg-bg h-screen text-text font-sans overflow-auto">
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-white tracking-tight">Admin Dashboard</h1>
@@ -161,6 +165,15 @@ export default function Admin() {
         </button>
       </div>
 
+      <a href="/exams" className="text-blue underline">Schedule exams and download results</a>
+      <Classrooms admin total={lessons.length||70}/>
+      <details className="mb-6 rounded-md border border-border p-4">
+        <summary className="cursor-pointer">Lesson activity</summary>
+        <table className="w-full text-left text-sm mt-4">
+          <thead><tr><th>Lesson</th><th>Attempts</th><th>Students who tried</th><th>Completed</th></tr></thead>
+          <tbody>{lessons.map(l => <tr key={l.title}><td>{l.title}</td><td>{l.attempts}</td><td>{l.learners}</td><td>{l.completed}</td></tr>)}</tbody>
+        </table>
+      </details>
       {metricsLoading ? (
         <div className="mb-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
@@ -231,6 +244,7 @@ export default function Admin() {
 
       <div className="bg-panel border border-border rounded-md overflow-hidden">
         <div className="px-4 py-3 border-b border-border bg-bg">
+          <a className="float-right text-blue text-sm" href="/api/admin/progress.csv">Export progress CSV</a>
           <h3 className="text-sm font-semibold text-text font-mono">User Management</h3>
         </div>
         <table className="w-full text-left text-sm">

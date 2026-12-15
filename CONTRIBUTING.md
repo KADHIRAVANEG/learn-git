@@ -1,55 +1,43 @@
 # Contributing to learn-git
 
-Thanks for considering a contribution — this project is meant to grow as a community teaching tool.
+Run `python3 server.py` to build the workspace image and start the local stack. Open http://localhost. Caddy routes the API and terminals through the same origin. Backend and terminal ports are not published separately.
 
-## Getting set up
+## Development
 
-```bash
-git clone <this-repo-url>
-cd learn-git
-cp .env.example .env      # fill in a real SECRET_KEY at minimum
-docker compose up --build
+The backend uses Python 3.12, FastAPI, SQLAlchemy and Alembic. The frontend uses React, TypeScript and Vite. Install dependencies in a Python virtual environment and run commands from the repository root.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r api/requirements.txt pytest httpx flake8
+python -m pytest -q api/tests
+flake8 --max-line-length 150 api
+cd webapp
+npm ci
+npm run build
 ```
 
-- Dashboard: http://localhost:8080
-- Terminal: http://localhost:7681
-- API: http://localhost:5000
+Docker tests skip unless COURSE_IMAGE is set. To run the complete repository walkthrough and independent exam grader, build the image and run the suite from the root.
 
-## Project structure
-
-```
-learn-git/
-├── api/          # Flask backend — auth, task validation, progress, admin
-├── webapp/       # Static frontend — login, dashboard, admin pages
-├── workspace/    # Student's terminal environment (Alpine + git + ttyd)
-├── git-server/   # Bare git daemon for remote-operation tasks
-├── tasks/        # tasks.json — the task tree (beginner → expert)
-└── docker-compose.yml
+```sh
+docker build -t learn-git-test workspace
+COURSE_IMAGE=learn-git-test python -m pytest -q api/tests
 ```
 
-## Adding a new task
+Use an isolated local deployment for the browser scripts in tests/course.cjs and tests/exams.cjs. Their configuration and side effects are described in [README.md](README.md).
 
-1. Add an entry to `tasks/tasks.json` with a unique `id`, `tier`, `order`, `title`, `description`, `check` (validator name), optional `check_args`, and `prereq`.
-2. If it needs a new kind of validation, add a function to `VALIDATORS` in `api/app.py`. Keep validators pure — they inspect repo state, they don't mutate it.
-3. Restart the api service: `docker compose up --build api`.
+## Course changes
 
-## Code style
+Add tasks to tasks/tasks.json with a unique id, sequential order, tier, title, description, clue, hint, example, check and prereq. Supply check_args when needed. Register validators in api/validators.py. Maintain the executable walkthrough in tests/course.json. Check both unfinished and completed repository states.
 
-- Python: keep it simple and readable — this is a teaching tool, not a framework. Favor explicit code over cleverness.
-- Frontend: plain HTML/CSS/JS on purpose (no build step, no bundler) — keep it that way unless there's a strong reason to add tooling.
-- Commit messages: short, imperative ("Add rebase validator", not "Added" or "Adding").
+Practice checks combine repository state and successful command markers. The push check also creates a teammate commit for the next lesson. Keep that behavior separate from exam scoring.
 
-## Submitting changes
+## Exam changes
 
-1. Fork the repo and create a branch: `git checkout -b feature/my-change`.
-2. Make your changes, test locally with `docker compose up --build`.
-3. Open a pull request using the provided template.
-4. Describe what you changed and why — screenshots help for UI changes.
+The fixed question bank and two criteria per question live in api/exam_workspace.py. Scheduling and durable attempts live in api/routes/exams.py. Published exams reference bank identifiers, so keep their meanings stable while any attempt or retained result depends on them. The custom question builder is not implemented.
 
-## Reporting bugs
+Add a new Alembic revision for schema changes. Test fresh installation and upgrades with existing records. API startup runs migrations before starting Uvicorn.
 
-Use the bug report template when opening an issue. Include your OS, Docker version, and the exact command that failed.
+## Pull requests
 
-## Security issues
-
-Do not open a public issue for security vulnerabilities — see [SECURITY.md](./SECURITY.md).
+Describe the behavior changed and relevant verification. Include screenshots for interface changes. Do not commit secrets, runtime databases, student work or test credentials. Report vulnerabilities privately using [SECURITY.md](SECURITY.md).

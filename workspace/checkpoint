@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+cd /data
+case "$1" in
+  save)
+    mkdir -p .lessons
+    tar cf checkpoint.tmp repo practice.git .lessons
+    mv -f checkpoint.tmp checkpoint.tar
+    ;;
+  restore)
+    test -f checkpoint.tar
+    stage=$(mktemp -d /data/restore.XXXXXX)
+    tar xf checkpoint.tar -C "$stage"
+    for item in repo practice.git .lessons; do
+      test -d "$stage/$item" && test ! -L "$stage/$item" || exit 1
+    done
+    mkdir "$stage/previous"
+    for item in repo practice.git .lessons; do
+      if test -e "$item"; then mv "$item" "$stage/previous/"; fi
+      mv "$stage/$item" .
+    done
+    rm -rf "$stage"
+    ;;
+  *) exit 2 ;;
+esac

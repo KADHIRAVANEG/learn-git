@@ -11,4 +11,4 @@ COPY tasks/ /app/tasks
 
 EXPOSE 5000
 # Run uvicorn server for FastAPI
-CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port 5000 --workers ${WEB_CONCURRENCY:-4}"]
+CMD ["sh", "-c", "alembic -c api/alembic.ini upgrade head && exec uvicorn api.main:app --host 0.0.0.0 --port 5000 --workers ${WEB_CONCURRENCY:-4}"]

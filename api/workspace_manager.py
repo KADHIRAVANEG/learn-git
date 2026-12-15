@@ -88,6 +88,9 @@ def ensure_workspace(reg_no: str) -> str:
         volumes={vol: {"bind": "/data", "mode": "rw"}},
         # No restart_policy -- containers are created on login and removed
         # on logout. The VOLUME persists so repo data is never lost.
+        pids_limit=128,
+        cap_drop=["ALL"],
+        security_opt=["no-new-privileges"],
         mem_limit="256m",
         nano_cpus=500_000_000,
     )
@@ -118,7 +121,7 @@ def run_git_in_container(reg_no: str, *args) -> tuple:
         if container.status != "running":
             return False, "container not running"
         result = container.exec_run(
-            ["git", "-C", "/data/repo", *args],
+            ["/usr/bin/git", "-C", "/data/repo", *args],
             stdout=True, stderr=False
         )
         return result.exit_code == 0, (result.output or b"").decode(errors="replace").strip()
@@ -138,29 +141,6 @@ def workspace_container_exists(reg_no: str) -> bool:
         return c.status == "running"
     except NotFound:
         return False
-
-
-def _find_git_server():
-    c_client = client()
-    containers = c_client.containers.list(
-        filters={"label": "com.docker.compose.service=git-server"}
-    )
-    return containers[0] if containers else None
-
-
-def ensure_git_remote(reg_no: str) -> None:
-    """Create this student's bare repo on the git-server if not present."""
-    if not is_safe_reg_no(reg_no):
-        raise ValueError(f"unsafe reg_no: {reg_no!r}")
-    git_server = _find_git_server()
-    if git_server is None:
-        raise RuntimeError("git-server container not found")
-    repo_path = f"/repos/{reg_no}/practice.git"
-    exit_code, output = git_server.exec_run(
-        ["sh", "-c", f"mkdir -p {repo_path} && git init --bare -q {repo_path}"]
-    )
-    if exit_code != 0:
-        raise RuntimeError(f"git init --bare failed: {output.decode(errors='replace')}")
 
 
 def get_metrics() -> dict:
@@ -193,7 +173,7 @@ def get_metrics() -> dict:
         workspaces.append(entry)
 
     core_services = {}
-    for service in ["caddy", "webapp", "api", "git-server"]:
+    for service in ["caddy", "webapp", "api"]:
         containers = c_client.containers.list(all=True, filters={"label": f"com.docker.compose.service={service}"})
         if not containers:
             continue
@@ -236,21 +216,14 @@ def reap_idle_workspaces(last_seen_map: dict, idle_hours: float) -> list:
 
 
 def reset_workspace_volume(reg_no: str) -> None:
-    """Wipe the /data/repo inside the student's named volume."""
-    c_client = client()
-    name = container_name(reg_no)
-    try:
-        container = c_client.containers.get(name)
-        if container.status == "running":
-            container.exec_run(["sh", "-c", "rm -rf /data/repo && mkdir -p /data/repo"])
-            return
-    except NotFound:
-        pass
-    
-    vol = volume_name(reg_no)
-    c_client.containers.run(
-        "alpine",
-        command=["sh", "-c", "rm -rf /data/repo && mkdir -p /data/repo"],
-        remove=True,
-        volumes={vol: {"bind": "/data", "mode": "rw"}},
-    )
+    ensure_workspace(reg_no)
+    c = client().containers.get(container_name(reg_no))
+    code, _ = c.exec_run(["sh", "-ec", "cd /data && rm -rf repo practice.git .lessons && mkdir repo"])
+    if code:
+        raise RuntimeError("Unable to reset the workspace")
+
+
+def checkpoint(reg_no, action):
+    c = client().containers.get(container_name(reg_no))
+    code, _ = c.exec_run(["/usr/local/bin/checkpoint", action])
+    return code == 0

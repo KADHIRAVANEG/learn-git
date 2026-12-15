@@ -5,9 +5,11 @@
     "order": 1,
     "title": "Initialize a repository",
     "description": "Every Git project starts with a single command that turns a plain folder into a repository. Git creates a hidden `.git` folder that stores your entire project history. Run this command inside your workspace folder `/data/repo`.",
-    "hint": "The command is two words: `git` and a verb meaning 'start from scratch'.",
+    "hint": "Use the four-letter abbreviation for initialize after `git`.",
     "check": "repo_exists",
-    "prereq": null
+    "prereq": null,
+    "clue": "Look for the command that creates a hidden .git directory.",
+    "example": "`git init`"
   },
   {
     "id": "first-commit",
@@ -17,7 +19,9 @@
     "description": "A commit is a permanent snapshot of your project. Three steps are always required: create a file (any name, any content), stage it so Git knows to include it, then record the snapshot with a message. Do all your work inside `/data/repo`.",
     "hint": "Three commands: create a file (`echo 'hello' > file.txt`), stage it (`git add file.txt`), save it (`git commit -m 'your message'`).",
     "check": "has_commit",
-    "prereq": "init-repo"
+    "prereq": "init-repo",
+    "clue": "Git saves the staged version of a file.",
+    "example": "`echo first > file.txt && git add . && git commit -m first`"
   },
   {
     "id": "second-commit",
@@ -27,7 +31,9 @@
     "description": "A repository becomes useful when it has a history. Modify a file or create a new one, then stage it and commit again. Having at least two commits means you can compare changes, revert, or explore history.",
     "hint": "Modify `file.txt` or create a new file, then `git add` and `git commit -m 'second commit'`.",
     "check": "has_two_commits",
-    "prereq": "first-commit"
+    "prereq": "first-commit",
+    "clue": "One more snapshot gives you two versions to compare.",
+    "example": "`echo second >> file.txt && git commit -am second`"
   },
   {
     "id": "check-status",
@@ -36,8 +42,10 @@
     "title": "Understand repository status",
     "description": "Git constantly tracks the difference between your last commit and your working directory. Modify a file you have already committed, then ask Git what it sees. This command tells you what is staged, what is modified, and what Git is not tracking.",
     "hint": "Modify a tracked file, then run `git status` — the two-word command that shows what has changed.",
-    "check": "has_commit",
-    "prereq": "second-commit"
+    "check": "status",
+    "prereq": "second-commit",
+    "clue": "Leave a tracked edit outside the staging area.",
+    "example": "`echo third >> file.txt && git status`"
   },
   {
     "id": "ignore-files",
@@ -47,8 +55,12 @@
     "description": "Sometimes you have files you never want Git to track — like compiled binaries, logs, or secrets. Create a file named `.gitignore` and add `secret.txt` to it on its own line. Then create a file named `secret.txt`. Git will pretend it does not exist.",
     "hint": "Run `echo secret.txt > .gitignore`. Create the file with `touch secret.txt`. Check `git status` — you won't see `secret.txt` listed.",
     "check": "is_ignored",
-    "check_args": {"file": "secret.txt"},
-    "prereq": "check-status"
+    "check_args": {
+      "file": "secret.txt"
+    },
+    "prereq": "check-status",
+    "clue": "Ignore rules match file paths, one pattern per line.",
+    "example": "`echo secret.txt > .gitignore && touch secret.txt`"
   },
   {
     "id": "view-log",
@@ -58,7 +70,9 @@
     "description": "Every project has a log — a timeline of every snapshot ever committed. The log shows the commit hash, author, date, and message for each commit. This is how you trace what changed, when, and why. Run the command to view your commit history.",
     "hint": "Run `git log` to see full history. Run `git log --oneline` for a compact one-line-per-commit view.",
     "check": "log_oneline",
-    "prereq": "ignore-files"
+    "prereq": "ignore-files",
+    "clue": "Ask for one line per commit.",
+    "example": "`git log --oneline`"
   },
   {
     "id": "diff-staged",
@@ -68,7 +82,9 @@
     "description": "Before committing, it is good practice to review exactly what you are about to save. Modify a tracked file, stage it with `git add`, and then view the exact line-by-line differences of what is staged compared to the last commit.",
     "hint": "Run `git add <file>` to stage changes. Then run `git diff --cached` to see what is staged.",
     "check": "diff_staged",
-    "prereq": "view-log"
+    "prereq": "view-log",
+    "clue": "Compare the index with the last commit.",
+    "example": "`git add . && git diff --staged`"
   },
   {
     "id": "show-commit",
@@ -78,7 +94,9 @@
     "description": "You can inspect exactly what changed in any commit — what files were touched, what lines were added or removed. This is essential for code review and debugging. Examine the most recent commit in detail.",
     "hint": "Run `git show HEAD` to see all changes in the latest commit. Use `git show <hash>` for any specific commit.",
     "check": "show_commit",
-    "prereq": "diff-staged"
+    "prereq": "diff-staged",
+    "clue": "The latest commit is called HEAD.",
+    "example": "`git show`"
   },
   {
     "id": "create-branch-dev",
@@ -88,8 +106,12 @@
     "description": "Branches let you work on something new without touching the stable version. Think of a branch as a parallel timeline — experiment freely, merge back if it works, discard if it does not. Create a branch called exactly `dev`.",
     "hint": "Two ways: `git branch dev` creates it without switching. `git checkout -b dev` creates and switches. Either works here.",
     "check": "branch_exists",
-    "check_args": {"branch": "dev"},
-    "prereq": "show-commit"
+    "check_args": {
+      "branch": "dev"
+    },
+    "prereq": "show-commit",
+    "clue": "Creating a branch does not require switching to it.",
+    "example": "`git branch dev`"
   },
   {
     "id": "switch-branch-dev",
@@ -99,8 +121,12 @@
     "description": "Creating a branch does not move you there. You need to explicitly switch so that your next commits land on `dev` and not on `main`. After switching, new commits are isolated to `dev` — `main` stays untouched until you decide to merge.",
     "hint": "Use `git checkout dev` or `git switch dev`. Confirm with `git branch` — the current branch has a star next to it.",
     "check": "current_branch_is",
-    "check_args": {"branch": "dev"},
-    "prereq": "create-branch-dev"
+    "check_args": {
+      "branch": "dev"
+    },
+    "prereq": "create-branch-dev",
+    "clue": "The current branch is where new commits land.",
+    "example": "`git switch dev`"
   },
   {
     "id": "merge-dev",
@@ -110,18 +136,25 @@
     "description": "Merging brings work from one branch into another. The key rule: you merge INTO the branch you are currently on. To bring `dev` into `main`, switch to `main` first, then run the merge. Make sure `dev` has at least one commit that `main` does not.",
     "hint": "Switch to `main` first. Add a commit on `dev` if you have not already. Then `git merge dev` from `main`.",
     "check": "branch_merged_into",
-    "check_args": {"branch": "dev", "into": "main"},
-    "prereq": "switch-branch-dev"
+    "check_args": {
+      "branch": "dev",
+      "into": "main"
+    },
+    "prereq": "switch-branch-dev",
+    "clue": "Start on the branch that should receive the changes.",
+    "example": "`git commit -m third && git switch main && git merge dev`"
   },
   {
     "id": "amend-commit",
     "tier": "intermediate",
     "order": 12,
     "title": "Amend the last commit",
-    "description": "Forgot to include a file or made a typo in your last commit message? Instead of creating a new commit, you can amend the previous one. Modify a file, stage it, and use `--amend` to fold it into the previous commit without creating a new one.",
+    "description": "Create a separate draft commit on main first with `echo draft > draft.txt && git add draft.txt && git commit -m draft`. Forgot to include a file or made a typo in your last commit message? Instead of creating a new commit, you can amend the previous one. Modify a file, stage it, and use `--amend` to fold it into the previous commit without creating a new one.",
     "hint": "Stage a file with `git add`, then run `git commit --amend --no-edit` to fold changes into the last commit. Or use `git commit --amend -m 'new message'` to also change the message.",
     "check": "amend_commit",
-    "prereq": "merge-dev"
+    "prereq": "merge-dev",
+    "clue": "Edit a fresh draft so dev remains reachable.",
+    "example": "`echo draft > draft.txt && git add draft.txt && git commit -m draft && git commit --amend -m updated`"
   },
   {
     "id": "stash-changes",
@@ -131,7 +164,9 @@
     "description": "Stashing saves your uncommitted work to a temporary stack and gives you a clean working directory. This is useful when you need to switch context without making a half-finished commit. Modify a tracked file (do not commit it), then stash it.",
     "hint": "Edit a tracked file. Then `git stash`. Check `git stash list` to confirm it saved.",
     "check": "stash_not_empty",
-    "prereq": "amend-commit"
+    "prereq": "amend-commit",
+    "clue": "Save an edit temporarily without making a commit.",
+    "example": "`echo change >> file.txt && git stash`"
   },
   {
     "id": "stash-pop",
@@ -141,7 +176,9 @@
     "description": "Now that you have safely stashed your changes, retrieve them. `git stash pop` applies the stashed changes back to your working directory AND removes them from the stash stack. Your work is back as if nothing happened.",
     "hint": "Run `git stash pop`. Check `git stash list` — it should now be empty. Check `git status` — your changes are back.",
     "check": "stash_popped",
-    "prereq": "stash-changes"
+    "prereq": "stash-changes",
+    "clue": "Retrieve the top entry and remove it from the stack.",
+    "example": "`git stash pop`"
   },
   {
     "id": "rename-branch",
@@ -151,8 +188,12 @@
     "description": "Sometimes a branch name no longer makes sense as a feature evolves. You can rename it without losing any commits. Create a new branch named `old-name`, then rename it to `feature-login`.",
     "hint": "Create a branch with `git branch old-name`. Then rename it with `git branch -m old-name feature-login`. Confirm with `git branch`.",
     "check": "branch_renamed",
-    "check_args": {"new_name": "feature-login"},
-    "prereq": "stash-pop"
+    "check_args": {
+      "new_name": "feature-login"
+    },
+    "prereq": "stash-pop",
+    "clue": "Think of renaming as moving a branch label.",
+    "example": "`git commit -am change && git branch old-name && git branch -m old-name feature-login`"
   },
   {
     "id": "tag-commit",
@@ -162,8 +203,12 @@
     "description": "Tags mark specific commits as significant milestones — usually software releases. Unlike branches, tags never move as you add more commits. Create a tag named exactly `v1.0` on your current commit.",
     "hint": "Use `git tag v1.0`. The name must be exactly `v1.0` — the validator checks for this exact string.",
     "check": "tag_exists",
-    "check_args": {"tag": "v1.0"},
-    "prereq": "rename-branch"
+    "check_args": {
+      "tag": "v1.0"
+    },
+    "prereq": "rename-branch",
+    "clue": "Tag the current commit with a version name.",
+    "example": "`git tag v1.0`"
   },
   {
     "id": "multi-tag",
@@ -173,8 +218,12 @@
     "description": "Real projects have many release tags — one per version. You already have `v1.0`. Now create a second tag named `v1.1` to simulate tagging a new release. You should have at least 2 tags total.",
     "hint": "Run `git tag v1.1`. Check all your tags with `git tag --list`.",
     "check": "multi_tag",
-    "check_args": {"min_count": 2},
-    "prereq": "tag-commit"
+    "check_args": {
+      "min_count": 2
+    },
+    "prereq": "tag-commit",
+    "clue": "Keep the original tag and add another.",
+    "example": "`git tag v1.1`"
   },
   {
     "id": "delete-branch",
@@ -184,8 +233,12 @@
     "description": "Once a branch is merged, keeping it around is clutter. Deleting a branch removes the label, not the commits — those are already safely in `main`. Delete the `dev` branch.",
     "hint": "Switch to `main` first. Then `git branch -d dev`. Since `dev` is already merged, `-d` (safe delete) works. Use `-D` only if it refuses.",
     "check": "branch_deleted",
-    "check_args": {"branch": "dev"},
-    "prereq": "multi-tag"
+    "check_args": {
+      "branch": "dev"
+    },
+    "prereq": "multi-tag",
+    "clue": "Switch away from dev before removing its label.",
+    "example": "`git branch -d dev`"
   },
   {
     "id": "view-blame",
@@ -195,8 +248,12 @@
     "description": "`git blame` shows you who last modified each line of a file and in which commit. It is essential for tracking down when a bug was introduced and by whom. Run `git blame` on a file that has been committed.",
     "hint": "Make sure you have a committed file (e.g., `file.txt`). Then run `git blame file.txt`. Each line shows the commit hash, author, date, and the line content.",
     "check": "blame",
-    "check_args": {"file": "file.txt"},
-    "prereq": "delete-branch"
+    "check_args": {
+      "file": "file.txt"
+    },
+    "prereq": "delete-branch",
+    "clue": "Inspect the author of each line in a tracked file.",
+    "example": "`git blame file.txt`"
   },
   {
     "id": "shortlog",
@@ -206,7 +263,9 @@
     "description": "`git shortlog` groups commits by author and shows a count of contributions. This is a quick way to see who has contributed most to a project. Run it to get a contribution summary.",
     "hint": "Run `git shortlog -s HEAD` to see a summary of commit counts per author. Or just `git shortlog HEAD` for the full list.",
     "check": "shortlog",
-    "prereq": "view-blame"
+    "prereq": "view-blame",
+    "clue": "Group the history of HEAD by contributor.",
+    "example": "`git shortlog -sn HEAD`"
   },
   {
     "id": "rebase-branch",
@@ -216,8 +275,13 @@
     "description": "Rebase replays your branch's commits on top of another branch's latest commit, producing a clean straight line — no merge commits. Create a branch called `feature`, add at least one commit on it, then rebase it onto `main`.",
     "hint": "While on `feature`, run `git rebase main`. Check the result with `git log --oneline --graph`.",
     "check": "rebase_onto",
-    "check_args": {"branch": "feature", "onto": "main"},
-    "prereq": "shortlog"
+    "check_args": {
+      "branch": "feature",
+      "onto": "main"
+    },
+    "prereq": "shortlog",
+    "clue": "Replay the feature branch on top of main.",
+    "example": "`git switch -c feature && echo new > new && git add new && git commit -m new && git rebase main`"
   },
   {
     "id": "revert-commit",
@@ -227,18 +291,25 @@
     "description": "When you make a mistake on a shared branch, you should NOT rewrite history because others may have already pulled it. Instead, use `git revert` — this creates a brand new commit that undoes a previous one, keeping history intact.",
     "hint": "Run `git revert HEAD`. A text editor might pop up to confirm the commit message — just save and close it (`Ctrl+X` in nano, `:wq` in vim).",
     "check": "revert_commit",
-    "prereq": "rebase-branch"
+    "prereq": "rebase-branch",
+    "clue": "Record the inverse change as a new commit.",
+    "example": "`git revert --no-edit HEAD`"
   },
   {
     "id": "cherry-pick",
     "tier": "advanced",
     "order": 23,
     "title": "Cherry-pick a single commit",
-    "description": "Cherry-pick copies one specific commit from one branch and applies it onto another as a new commit with a different hash. Useful when you want just one fix from a feature branch without merging everything. Find a commit hash on `feature`, switch to `main`, and apply only that commit.",
+    "description": "On feature, create a new commit adding a unique file. Switch to main and cherry-pick that commit.",
     "hint": "Use `git log feature --oneline` to find the hash. Then on `main`: `git cherry-pick <hash>`. The new commit will have a different SHA than the original.",
     "check": "cherry_picked",
-    "check_args": {"source": "feature", "target": "main"},
-    "prereq": "revert-commit"
+    "check_args": {
+      "source": "feature",
+      "target": "main"
+    },
+    "prereq": "revert-commit",
+    "clue": "Apply the tip of feature while on main.",
+    "example": "`echo fix > fix && git add fix && git commit -m fix && git switch main && git cherry-pick feature`"
   },
   {
     "id": "reset-hard",
@@ -248,7 +319,9 @@
     "description": "If you want to completely discard recent commits AND uncommitted changes, returning your branch exactly to a previous state, use a hard reset. WARNING: this permanently deletes uncommitted work. Reset your branch back by one commit.",
     "hint": "Run `git reset --hard HEAD~1` to move the current branch back by exactly one commit, discarding all changes. Use `git log --oneline` before and after to see the difference.",
     "check": "reset_hard",
-    "prereq": "cherry-pick"
+    "prereq": "cherry-pick",
+    "clue": "Save a checkpoint before moving the branch back.",
+    "example": "`git reset --hard HEAD~1`"
   },
   {
     "id": "interactive-rebase",
@@ -258,7 +331,9 @@
     "description": "Interactive rebase (`git rebase -i`) lets you rewrite history before sharing it — squash multiple commits into one, reorder them, or edit messages. Make at least 2 commits on your current branch, then use interactive rebase to combine (squash) them or reword a message.",
     "hint": "Run `git rebase -i HEAD~2` to enter interactive mode for the last 2 commits. In the editor, change `pick` to `squash` (or `s`) on the second line to squash it into the first.",
     "check": "interactive_rebase",
-    "prereq": "reset-hard"
+    "prereq": "reset-hard",
+    "clue": "The interactive editor lists older commits first.",
+    "example": "Run `git rebase -i HEAD~2`. Change the first pick to reword, save, and edit the subject when prompted."
   },
   {
     "id": "commit-message-convention",
@@ -268,19 +343,27 @@
     "description": "Good commit messages follow a convention that makes the log readable for everyone. The Conventional Commits format is `<type>: <short summary>` — e.g., `feat: add login button`, `fix: correct off-by-one error`, `docs: update README`. Make a commit whose message starts with `feat:`.",
     "hint": "Run `git commit -m 'feat: add new feature'`. The message must start with `feat:` (lowercase). Check with `git log -1 --format=%s`.",
     "check": "commit_with_message",
-    "check_args": {"message": "feat:"},
-    "prereq": "interactive-rebase"
+    "check_args": {
+      "message": "feat:"
+    },
+    "prereq": "interactive-rebase",
+    "clue": "Begin the subject with a feature prefix.",
+    "example": "`git commit --allow-empty -m 'feat: test'`"
   },
   {
     "id": "clone-remote",
     "tier": "expert",
     "order": 27,
     "title": "Clone from the practice remote",
-    "description": "This platform runs its own internal git-server — no internet required. A bare repository has been set up for you. Clone it using this URL (replace `<your-reg-no>` with your registration number): `git://git-server/<your-reg-no>/practice.git`. Run from inside `/data/repo`. You will get a `practice` subfolder — do the next tasks inside that folder.",
-    "hint": "From `/data/repo`, run: `git clone git://git-server/<your-reg-no>/practice.git`. The 'empty repository' warning is normal — the remote starts empty.",
+    "description": "From /data/repo clone the private bare repository at /data/practice.git. Enter the practice folder for the remaining exercises.",
+    "hint": "Run `git clone /data/practice.git` then `cd practice`.",
     "check": "has_remote",
-    "check_args": {"remote": "origin"},
-    "prereq": "commit-message-convention"
+    "check_args": {
+      "remote": "origin"
+    },
+    "prereq": "commit-message-convention",
+    "clue": "Start in /data/repo and use the private local remote.",
+    "example": "`git clone /data/practice.git`"
   },
   {
     "id": "push-remote",
@@ -289,20 +372,30 @@
     "title": "Push commits to the remote",
     "description": "Pushing sends your local commits to the remote repository. Work inside the cloned `practice` folder: create a file, commit it, then push to origin. After pushing, your local `main` and `origin/main` should point to the same commit.",
     "hint": "Navigate into the `practice` folder first. Then: create a file, `git add`, `git commit -m 'message'`, `git push origin main`.",
-    "check": "in_sync_with_remote",
-    "check_args": {"branch": "main", "remote": "origin"},
-    "prereq": "clone-remote"
+    "check": "pushed",
+    "check_args": {
+      "branch": "main",
+      "remote": "origin"
+    },
+    "prereq": "clone-remote",
+    "clue": "Create a commit in practice before publishing main.",
+    "example": "`cd practice && echo base > f && git add f && git commit -m base && git push origin main`"
   },
   {
     "id": "pull-remote",
     "tier": "expert",
     "order": 29,
     "title": "Pull updates from the remote",
-    "description": "Pulling fetches changes from the remote and integrates them into your local branch. In a real team, others push commits while you work — you pull to stay in sync. Pull the latest changes into your local `main` branch.",
-    "hint": "From inside the `practice` folder: `git pull origin main`. If you are already in sync, check with `git fetch origin && git log origin/main --oneline`.",
-    "check": "in_sync_with_remote",
-    "check_args": {"branch": "main", "remote": "origin"},
-    "prereq": "push-remote"
+    "description": "A teammate has pushed a new commit. Integrate it into main inside /data/repo/practice.",
+    "hint": "Run `git pull --ff-only origin main`.",
+    "check": "pulled",
+    "check_args": {
+      "branch": "main",
+      "remote": "origin"
+    },
+    "prereq": "push-remote",
+    "clue": "A teammate has updated main. Integrate their change.",
+    "example": "`cd practice && git pull --ff-only origin main`"
   },
   {
     "id": "resolve-conflict",
@@ -312,6 +405,802 @@
     "description": "Conflicts happen when two branches change the same line of the same file differently — Git cannot decide which to keep, so it marks the file and asks you to resolve it manually. Create two branches that each edit the same line differently, merge one into the other, fix the conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`), stage the resolved file, and complete the merge with a commit.",
     "hint": "Edit the same line in two branches. Merge one into the other. Open the conflicted file, remove the markers, keep what you want, then `git add` and `git commit`.",
     "check": "conflict_resolved",
-    "prereq": "pull-remote"
+    "prereq": "pull-remote",
+    "clue": "Change the same line differently on two branches.",
+    "example": "In practice, create a branch with `git switch -c side`. Edit the first line and commit. Switch back with `git switch main`, change the same line differently and commit. Run `git merge side`, edit the conflicted file, stage it and run `git commit --no-edit`."
+  },
+  {
+    "id": "lab-init",
+    "title": "Start a release lab",
+    "description": "Return to /data/repo and initialize an independent repository named lab. Stay in /data/repo/lab for the remaining lessons.",
+    "tier": "release lab",
+    "order": 31,
+    "hint": "Focus on `cd /data/repo`, then `git init`, then `cd lab`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "rev-parse",
+        "--show-toplevel"
+      ],
+      "expect": "/data/repo/lab"
+    },
+    "prereq": "resolve-conflict",
+    "example": "Try `cd /data/repo && git init -b main lab && cd lab`.",
+    "clue": "Check your current folder with `pwd`. Start in /data/repo."
+  },
+  {
+    "id": "stage-plan",
+    "title": "Stage a plan",
+    "description": "Create plan.txt containing the word alpha and stage it.",
+    "tier": "release lab",
+    "order": 32,
+    "hint": "Focus on `echo alpha`, then `git add`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        ":plan.txt"
+      ],
+      "expect": "alpha"
+    },
+    "prereq": "lab-init",
+    "example": "Try `echo alpha > plan.txt && git add plan.txt`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "unstage-plan",
+    "title": "Unstage without deleting",
+    "description": "Remove plan.txt from the index while keeping it on disk.",
+    "tier": "release lab",
+    "order": 33,
+    "hint": "Focus on `git rm`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "status",
+        "--porcelain",
+        "--",
+        "plan.txt"
+      ],
+      "expect": "?? plan.txt"
+    },
+    "prereq": "stage-plan",
+    "example": "Try `git rm --cached plan.txt`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "commit-plan",
+    "title": "Publish the plan locally",
+    "description": "Commit plan.txt on main.",
+    "tier": "release lab",
+    "order": 34,
+    "hint": "Focus on `git add`, then `git commit`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        "main:plan.txt"
+      ],
+      "expect": "alpha"
+    },
+    "prereq": "unstage-plan",
+    "example": "Try `git add plan.txt && git commit -m plan`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "edit-plan",
+    "title": "Inspect unstaged work",
+    "description": "Replace alpha with beta in plan.txt and inspect the diff without staging it.",
+    "tier": "release lab",
+    "order": 35,
+    "hint": "Focus on `echo beta`, then `git diff`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "diff",
+        "--",
+        "plan.txt"
+      ],
+      "expect": "+beta"
+    },
+    "prereq": "commit-plan",
+    "example": "Try `echo beta > plan.txt && git diff`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "restore-plan",
+    "title": "Discard a local edit",
+    "description": "Restore the committed plan.txt so the working tree is clean.",
+    "tier": "release lab",
+    "order": 36,
+    "hint": "Focus on `git restore`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "status",
+        "--porcelain"
+      ],
+      "expect": ""
+    },
+    "prereq": "edit-plan",
+    "example": "Try `git restore plan.txt`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "stage-beta",
+    "title": "Prepare a change",
+    "description": "Replace alpha with beta again and stage the new version.",
+    "tier": "release lab",
+    "order": 37,
+    "hint": "Focus on `echo beta`, then `git add`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        ":plan.txt"
+      ],
+      "expect": "beta"
+    },
+    "prereq": "restore-plan",
+    "example": "Try `echo beta > plan.txt && git add plan.txt`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "restore-index",
+    "title": "Restore the index",
+    "description": "Unstage the edit with restore. Keep the change in the working tree.",
+    "tier": "release lab",
+    "order": 38,
+    "hint": "Focus on `git restore`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "status",
+        "--porcelain",
+        "--",
+        "plan.txt"
+      ],
+      "expect": "M plan.txt"
+    },
+    "prereq": "stage-beta",
+    "example": "Try `git restore --staged plan.txt`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "save-beta",
+    "title": "Commit tracked edits",
+    "description": "Commit the beta version with the subject Update plan.",
+    "tier": "release lab",
+    "order": 39,
+    "hint": "Focus on `git commit`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "log",
+        "-1",
+        "--format=%s"
+      ],
+      "expect": "Update plan"
+    },
+    "prereq": "restore-index",
+    "example": "Try `git commit -am 'Update plan'`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "rename-plan",
+    "title": "Move a tracked file",
+    "description": "Rename plan.txt to roadmap.txt in the index.",
+    "tier": "release lab",
+    "order": 40,
+    "hint": "Focus on `git mv`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "status",
+        "--porcelain"
+      ],
+      "expect": "R  plan.txt -> roadmap.txt"
+    },
+    "prereq": "save-beta",
+    "example": "Try `git mv plan.txt roadmap.txt`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "record-move",
+    "title": "Preserve history",
+    "description": "Commit the rename and follow the file history.",
+    "tier": "release lab",
+    "order": 41,
+    "hint": "Focus on `git commit`, then `git log`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        "HEAD:roadmap.txt"
+      ],
+      "expect": "beta"
+    },
+    "prereq": "rename-plan",
+    "example": "Try `git commit -m rename && git log --follow -- roadmap.txt`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "mark-baseline",
+    "title": "Create an annotated tag",
+    "description": "Create an annotated baseline tag with a release note.",
+    "tier": "release lab",
+    "order": 42,
+    "hint": "Focus on `git tag`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "cat-file",
+        "-t",
+        "baseline"
+      ],
+      "expect": "tag"
+    },
+    "prereq": "record-move",
+    "example": "Try `git tag -a baseline -m 'First baseline'`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "detach-baseline",
+    "title": "Inspect a historical state",
+    "description": "Detach HEAD at baseline and inspect the working directory.",
+    "tier": "release lab",
+    "order": 43,
+    "hint": "Focus on `git switch`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "rev-parse",
+        "--abbrev-ref",
+        "HEAD"
+      ],
+      "expect": "HEAD"
+    },
+    "prereq": "mark-baseline",
+    "example": "Try `git switch --detach baseline`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "rescue-branch",
+    "title": "Protect detached work",
+    "description": "Create and switch to a branch named rescue.",
+    "tier": "release lab",
+    "order": 44,
+    "hint": "Focus on `git switch`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "branch",
+        "--show-current"
+      ],
+      "expect": "rescue"
+    },
+    "prereq": "detach-baseline",
+    "example": "Try `git switch -c rescue`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "rescue-note",
+    "title": "Save a recovery note",
+    "description": "Add a committed note.txt containing recovered on rescue.",
+    "tier": "release lab",
+    "order": 45,
+    "hint": "Focus on `echo recovered`, then `git add`, then `git commit`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        "rescue:note.txt"
+      ],
+      "expect": "recovered"
+    },
+    "prereq": "rescue-branch",
+    "example": "Try `echo recovered > note.txt && git add note.txt && git commit -m recovery`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "back-main",
+    "title": "Return to the release branch",
+    "description": "Switch back to main without deleting rescue.",
+    "tier": "release lab",
+    "order": 46,
+    "hint": "Focus on `git switch`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "branch",
+        "--show-current"
+      ],
+      "expect": "main"
+    },
+    "prereq": "rescue-note",
+    "example": "Try `git switch main`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "recover-note",
+    "title": "Restore from another branch",
+    "description": "Copy note.txt from rescue into both the index and working tree without merging.",
+    "tier": "release lab",
+    "order": 47,
+    "hint": "Focus on `git restore`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        ":note.txt"
+      ],
+      "expect": "recovered"
+    },
+    "prereq": "back-main",
+    "example": "Try `git restore --source=rescue --staged --worktree note.txt`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "commit-note",
+    "title": "Keep the recovered file",
+    "description": "Commit the recovered note on main.",
+    "tier": "release lab",
+    "order": 48,
+    "hint": "Focus on `git commit`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        "main:note.txt"
+      ],
+      "expect": "recovered"
+    },
+    "prereq": "recover-note",
+    "example": "Try `git commit -m 'recover note'`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "stash-note",
+    "title": "Name a stash",
+    "description": "Change note.txt and save a stash with the message experiment.",
+    "tier": "release lab",
+    "order": 49,
+    "hint": "Focus on `echo trial`, then `git stash`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "stash",
+        "list"
+      ],
+      "expect": "experiment"
+    },
+    "prereq": "commit-note",
+    "example": "Try `echo trial > note.txt && git stash push -m experiment`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "apply-note",
+    "title": "Apply without dropping",
+    "description": "Apply your stash while retaining its entry. Inspect the working diff.",
+    "tier": "release lab",
+    "order": 50,
+    "hint": "Focus on `git stash`, then `git diff`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "diff",
+        "--",
+        "note.txt"
+      ],
+      "expect": "+trial"
+    },
+    "prereq": "stash-note",
+    "example": "Try `git stash apply && git diff`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "drop-note",
+    "title": "Remove a stash entry",
+    "description": "Drop the applied stash.",
+    "tier": "release lab",
+    "order": 51,
+    "hint": "Focus on `git stash`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "stash",
+        "list"
+      ],
+      "expect": ""
+    },
+    "prereq": "apply-note",
+    "example": "Try `git stash drop`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "commit-trial",
+    "title": "Save the experiment",
+    "description": "Commit the trial change on main.",
+    "tier": "release lab",
+    "order": 52,
+    "hint": "Focus on `git commit`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        "main:note.txt"
+      ],
+      "expect": "trial"
+    },
+    "prereq": "drop-note",
+    "example": "Try `git commit -am trial`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "soft-undo",
+    "title": "Move HEAD and keep staging",
+    "description": "Undo the trial commit while retaining its staged change.",
+    "tier": "release lab",
+    "order": 53,
+    "hint": "Focus on `git reset`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "diff",
+        "--cached",
+        "--",
+        "note.txt"
+      ],
+      "expect": "+trial"
+    },
+    "prereq": "commit-trial",
+    "example": "Try `git reset --soft HEAD~1`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "mixed-undo",
+    "title": "Keep only working changes",
+    "description": "Reset the index to HEAD and keep the unstaged trial change.",
+    "tier": "release lab",
+    "order": 54,
+    "hint": "Focus on `git reset`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "diff",
+        "--",
+        "note.txt"
+      ],
+      "expect": "+trial"
+    },
+    "prereq": "soft-undo",
+    "example": "Try `git reset --mixed HEAD`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "recover-reflog",
+    "title": "Recover a lost commit",
+    "description": "Find the trial commit with reflog and create a branch named recovered at that commit.",
+    "tier": "release lab",
+    "order": 55,
+    "hint": "Focus on `git reflog`, then `git branch`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        "recovered:note.txt"
+      ],
+      "expect": "trial"
+    },
+    "prereq": "mixed-undo",
+    "example": "Try `git reflog && git branch recovered 'HEAD@{2}'`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "prepare-hotfix",
+    "title": "Prepare parallel work",
+    "description": "Restore note.txt and create a separate hotfix worktree at /data/repo/hotfix.",
+    "tier": "release lab",
+    "order": 56,
+    "hint": "Focus on `git restore`, then `git worktree`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "worktree",
+        "list",
+        "--porcelain"
+      ],
+      "expect": "worktree /data/repo/hotfix"
+    },
+    "prereq": "recover-reflog",
+    "example": "Try `git restore note.txt && git worktree add -b hotfix ../hotfix main`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "hotfix-file",
+    "title": "Patch the release",
+    "description": "In the hotfix worktree commit a file fix.txt containing patched. Return to lab.",
+    "tier": "release lab",
+    "order": 57,
+    "hint": "Focus on `echo patched`, then `git -C`, then `git -C`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        "hotfix:fix.txt"
+      ],
+      "expect": "patched"
+    },
+    "prereq": "prepare-hotfix",
+    "example": "Try `echo patched > ../hotfix/fix.txt && git -C ../hotfix add fix.txt && git -C ../hotfix commit -m patch`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "merge-hotfix",
+    "title": "Keep a merge boundary",
+    "description": "Merge hotfix into main with a merge commit even if a fast-forward is possible.",
+    "tier": "release lab",
+    "order": 58,
+    "hint": "Focus on `git merge`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "log",
+        "-1",
+        "--merges",
+        "--format=%s"
+      ],
+      "expect": "Merge hotfix"
+    },
+    "prereq": "hotfix-file",
+    "example": "Try `git merge --no-ff hotfix -m 'Merge hotfix'`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "remove-worktree",
+    "title": "Clean up a worktree",
+    "description": "Remove the hotfix working directory through Git while retaining the branch.",
+    "tier": "release lab",
+    "order": 59,
+    "hint": "Focus on `git worktree`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "worktree",
+        "list",
+        "--porcelain"
+      ],
+      "expect": "!worktree /data/repo/hotfix"
+    },
+    "prereq": "merge-hotfix",
+    "example": "Try `git worktree remove ../hotfix`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "tag-release",
+    "title": "Tag a release candidate",
+    "description": "Mark the current commit with the lightweight tag rc1.",
+    "tier": "release lab",
+    "order": 60,
+    "hint": "Focus on `git tag`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "cat-file",
+        "-t",
+        "rc1"
+      ],
+      "expect": "commit"
+    },
+    "prereq": "remove-worktree",
+    "example": "Try `git tag rc1`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "create-upstream",
+    "title": "Create a local upstream",
+    "description": "Create an independent bare repository at /data/repo/upstream.git with main as its default branch. Stay in lab.",
+    "tier": "release lab",
+    "order": 61,
+    "hint": "Focus on `git init`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "-C",
+        "../upstream.git",
+        "rev-parse",
+        "--is-bare-repository"
+      ],
+      "expect": "true"
+    },
+    "prereq": "tag-release",
+    "example": "Try `git init --bare -b main ../upstream.git`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "add-upstream",
+    "title": "Link the team repository",
+    "description": "Register ../upstream.git as the remote team.",
+    "tier": "release lab",
+    "order": 62,
+    "hint": "Focus on `git remote`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "remote",
+        "get-url",
+        "team"
+      ],
+      "expect": "../upstream.git"
+    },
+    "prereq": "create-upstream",
+    "example": "Try `git remote add team ../upstream.git`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "track-main",
+    "title": "Set upstream tracking",
+    "description": "Push main and configure it to track team/main.",
+    "tier": "release lab",
+    "order": 63,
+    "hint": "Focus on `git push`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "rev-parse",
+        "--abbrev-ref",
+        "@{u}"
+      ],
+      "expect": "team/main"
+    },
+    "prereq": "add-upstream",
+    "example": "Try `git push -u team main`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "publish-release",
+    "title": "Publish a tag",
+    "description": "Push rc1 to the team repository.",
+    "tier": "release lab",
+    "order": 64,
+    "hint": "Focus on `git push`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "-C",
+        "../upstream.git",
+        "tag",
+        "--list",
+        "rc1"
+      ],
+      "expect": "rc1"
+    },
+    "prereq": "track-main",
+    "example": "Try `git push team rc1`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "publish-hotfix",
+    "title": "Share a branch",
+    "description": "Push the local hotfix branch to team.",
+    "tier": "release lab",
+    "order": 65,
+    "hint": "Focus on `git push`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "-C",
+        "../upstream.git",
+        "branch",
+        "--list",
+        "hotfix"
+      ],
+      "expect": "hotfix"
+    },
+    "prereq": "publish-release",
+    "example": "Try `git push team hotfix`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "retire-hotfix",
+    "title": "Retire the remote branch",
+    "description": "Remove only the remote hotfix branch after merging.",
+    "tier": "release lab",
+    "order": 66,
+    "hint": "Focus on `git push`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "-C",
+        "../upstream.git",
+        "branch",
+        "--list",
+        "hotfix"
+      ],
+      "expect": ""
+    },
+    "prereq": "publish-hotfix",
+    "example": "Try `git push team --delete hotfix`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "rename-upstream",
+    "title": "Rename the remote",
+    "description": "Rename team to origin and verify the tracking configuration.",
+    "tier": "release lab",
+    "order": 67,
+    "hint": "Focus on `git remote`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "rev-parse",
+        "--abbrev-ref",
+        "@{u}"
+      ],
+      "expect": "origin/main"
+    },
+    "prereq": "retire-hotfix",
+    "example": "Try `git remote rename team origin`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "release-notes",
+    "title": "Document the release",
+    "description": "Write RELEASE.md containing version 1.0 and commit it.",
+    "tier": "release lab",
+    "order": 68,
+    "hint": "Focus on `echo 'version`, then `git add`, then `git commit`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "show",
+        "main:RELEASE.md"
+      ],
+      "expect": "version 1.0"
+    },
+    "prereq": "rename-upstream",
+    "example": "Try `echo 'version 1.0' > RELEASE.md && git add RELEASE.md && git commit -m 'docs: release notes'`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "final-tag",
+    "title": "Signpost the final version",
+    "description": "Create an annotated v1.0.0 tag on the documented release.",
+    "tier": "release lab",
+    "order": 69,
+    "hint": "Focus on `git tag`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "cat-file",
+        "-t",
+        "v1.0.0"
+      ],
+      "expect": "tag"
+    },
+    "prereq": "release-notes",
+    "example": "Try `git tag -a v1.0.0 -m 'Release 1.0'`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
+  },
+  {
+    "id": "ship-release",
+    "title": "Ship the release",
+    "description": "Push main and the annotated tag together. Inspect the remote release notes.",
+    "tier": "release lab",
+    "order": 70,
+    "hint": "Focus on `git push`, then `git show`.",
+    "check": "release_lab",
+    "check_args": {
+      "args": [
+        "-C",
+        "../upstream.git",
+        "show",
+        "v1.0.0:RELEASE.md"
+      ],
+      "expect": "version 1.0"
+    },
+    "prereq": "final-tag",
+    "example": "Try `git push origin main --follow-tags && git show v1.0.0:RELEASE.md`.",
+    "clue": "Check your current folder with `pwd`. This step uses the lab repository."
   }
 ]

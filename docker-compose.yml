@@ -70,27 +70,6 @@ services:
     command: ["true"]
     profiles: ["build-only"]
 
-  git-server:
-    image: alpine:3.20
-    restart: unless-stopped
-    command: >
-      sh -c "apk add --no-cache git git-daemon &&
-             mkdir -p /repos &&
-             git daemon --base-path=/repos --export-all --reuseaddr --verbose /repos"
-    ports:
-      - "9418:9418"
-    networks:
-      - default
-      - no-internet
-    volumes:
-      - git_server_data:/repos
-    mem_limit: 128m
-    healthcheck:
-      test: ["CMD", "sh", "-c", "ss -tln 2>/dev/null | grep -q :9418"]
-      interval: 20s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
 
 networks:
   default:

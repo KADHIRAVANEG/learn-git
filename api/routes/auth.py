@@ -3,7 +3,9 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 import os
 from ..db import get_db, User
-from ..deps import get_current_user
+from ..deps import get_current_user, session_stamp
+from sqlalchemy import func
+from ..db import Progress
 from ..utils import generate_recovery_code, check_rate_limit, get_password_hash, verify_password
 import api.workspace_manager as workspace_manager
 
@@ -25,7 +27,6 @@ class ForgotPasswordRequest(BaseModel):
 def start_workspace_safely(reg_no):
     try:
         workspace_manager.ensure_workspace(reg_no)
-        workspace_manager.ensure_git_remote(reg_no)
     except Exception:
         pass
 
@@ -38,10 +39,12 @@ def register(req: AuthRequest, request: Request, db: Session = Depends(get_db)):
     if not workspace_manager.is_safe_reg_no(req.reg_no):
         raise HTTPException(status_code=400, detail={"error": "reg_no may only contain letters, numbers, - and _"})
 
-    if db.query(User).filter(User.reg_no == req.reg_no).first():
+    if db.query(User).filter(func.lower(User.reg_no) == req.reg_no.lower()).first():
         raise HTTPException(status_code=409, detail={"error": "account already exists"})
 
-    is_admin = req.reg_no in ADMIN_REG_NOS
+    if req.reg_no.lower() in {name.lower() for name in ADMIN_REG_NOS}:
+        raise HTTPException(403, "Reserved account. Contact your instructor.")
+    is_admin = False
     recovery_code = generate_recovery_code()
 
     user = User(
@@ -54,7 +57,7 @@ def register(req: AuthRequest, request: Request, db: Session = Depends(get_db)):
     db.commit()
 
     request.session["reg_no"] = req.reg_no
-    request.session["is_admin"] = is_admin
+    request.session["stamp"] = session_stamp(user)
     start_workspace_safely(req.reg_no)
 
     return {
@@ -72,7 +75,7 @@ def login(req: AuthRequest, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail={"error": "invalid registration number or password"})
 
     request.session["reg_no"] = user.reg_no
-    request.session["is_admin"] = user.is_admin
+    request.session["stamp"] = session_stamp(user)
     start_workspace_safely(user.reg_no)
 
     return {
@@ -111,28 +114,38 @@ def forgot_password(req: ForgotPasswordRequest, request: Request, db: Session = 
 
 
 @router.get("/me")
-def me(request: Request):
-    reg_no = request.session.get("reg_no")
-    if not reg_no:
-        raise HTTPException(status_code=401, detail={"authenticated": False})
-    
+def me(reg_no: str = Depends(get_current_user), db: Session = Depends(get_db)):
     start_workspace_safely(reg_no)
-    
+
     return {
         "authenticated": True,
         "reg_no": reg_no,
-        "is_admin": request.session.get("is_admin", False),
+        "is_admin": db.get(User, reg_no).is_admin,
         "terminal_path": f"/terminal/{reg_no}/"
     }
 
 
 @router.post("/reset-workspace")
-def reset_workspace(reg_no: str = Depends(get_current_user)):
+def reset_workspace(reg_no: str = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
         workspace_manager.reset_workspace_volume(reg_no)
+        db.query(Progress).filter_by(user_id=reg_no).delete()
+        db.commit()
         # Also restart their container so they get a fresh terminal
         workspace_manager.remove_workspace(reg_no)
         workspace_manager.ensure_workspace(reg_no)
         return {"ok": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail={"error": str(e)})
+
+
+@router.post("/checkpoint/{action}")
+def checkpoint(action: str, reg_no: str = Depends(get_current_user)):
+    if action not in ("save", "restore"):
+        raise HTTPException(404, "Unknown checkpoint operation")
+    if not workspace_manager.workspace_container_exists(reg_no) or not workspace_manager.checkpoint(reg_no, action):
+        raise HTTPException(409, "Checkpoint unavailable. Check your terminal and save a checkpoint first.")
+    if action == "restore":
+        workspace_manager.remove_workspace(reg_no)
+        workspace_manager.ensure_workspace(reg_no)
+    return {"ok": True}

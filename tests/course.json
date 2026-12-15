@@ -1,0 +1,282 @@
+[
+  [
+    "Initialize a repository",
+    "cd /data/repo && git init"
+  ],
+  [
+    "Make your first commit",
+    "cd /data/repo && echo first > file.txt && git add . && git commit -m first"
+  ],
+  [
+    "Make a second commit",
+    "cd /data/repo && echo second >> file.txt && git commit -am second"
+  ],
+  [
+    "Understand repository status",
+    "cd /data/repo && echo third >> file.txt && git status"
+  ],
+  [
+    "Ignore files with .gitignore",
+    "cd /data/repo && echo secret.txt > .gitignore && touch secret.txt"
+  ],
+  [
+    "View the commit history",
+    "cd /data/repo && git log --oneline"
+  ],
+  [
+    "Inspect staged changes before committing",
+    "cd /data/repo && git add . && git diff --staged"
+  ],
+  [
+    "Inspect a specific commit",
+    "cd /data/repo && git show"
+  ],
+  [
+    "Create a branch named 'dev'",
+    "cd /data/repo && git branch dev"
+  ],
+  [
+    "Switch to the 'dev' branch",
+    "cd /data/repo && git switch dev"
+  ],
+  [
+    "Merge 'dev' into 'main'",
+    "cd /data/repo && git commit -m third && git switch main && git merge dev"
+  ],
+  [
+    "Amend the last commit",
+    "cd /data/repo && echo draft > draft.txt && git add draft.txt && git commit -m draft && git commit --amend -m updated"
+  ],
+  [
+    "Stash your changes",
+    "cd /data/repo && echo change >> file.txt && git stash"
+  ],
+  [
+    "Retrieve stashed changes",
+    "cd /data/repo && git stash pop"
+  ],
+  [
+    "Rename a branch",
+    "cd /data/repo && git commit -am change && git branch old-name && git branch -m old-name feature-login"
+  ],
+  [
+    "Tag a release point",
+    "cd /data/repo && git tag v1.0"
+  ],
+  [
+    "Create multiple tags",
+    "cd /data/repo && git tag v1.1"
+  ],
+  [
+    "Delete the 'dev' branch",
+    "cd /data/repo && git branch -d dev"
+  ],
+  [
+    "Blame a file",
+    "cd /data/repo && git blame file.txt"
+  ],
+  [
+    "Summarize commit history with shortlog",
+    "cd /data/repo && git shortlog -sn HEAD"
+  ],
+  [
+    "Rebase a branch onto main",
+    "cd /data/repo && git switch -c feature && echo new > new && git add new && git commit -m new && git rebase main"
+  ],
+  [
+    "Revert a commit safely",
+    "cd /data/repo && git revert --no-edit HEAD"
+  ],
+  [
+    "Cherry-pick a single commit",
+    "cd /data/repo && echo fix > fix && git add fix && git commit -m fix && git switch main && git cherry-pick feature"
+  ],
+  [
+    "Hard reset to a previous commit",
+    "cd /data/repo && git reset --hard HEAD~1"
+  ],
+  [
+    "Interactive rebase to clean history",
+    "cd /data/repo && GIT_SEQUENCE_EDITOR=true git rebase -i HEAD~2"
+  ],
+  [
+    "Write a conventional commit message",
+    "cd /data/repo && git commit --allow-empty -m 'feat: test'"
+  ],
+  [
+    "Clone from the practice remote",
+    "cd /data/repo && git clone /data/practice.git"
+  ],
+  [
+    "Push commits to the remote",
+    "cd /data/repo && cd practice && echo base > f && git add f && git commit -m base && git push origin main"
+  ],
+  [
+    "Pull updates from the remote",
+    "cd /data/repo && cd practice && git pull --ff-only origin main"
+  ],
+  [
+    "Resolve a merge conflict",
+    "cd /data/repo && cd practice && ( set -e; git switch -c side; echo side > f; git commit -am side; git switch main; echo main > f; git commit -am main; ! git merge side; echo resolved > f; git commit -am resolved )"
+  ],
+  [
+    "Start a release lab",
+    "cd /data/repo && cd /data/repo && git init -b main lab && cd lab"
+  ],
+  [
+    "Stage a plan",
+    "cd /data/repo/lab && echo alpha > plan.txt && git add plan.txt"
+  ],
+  [
+    "Unstage without deleting",
+    "cd /data/repo/lab && git rm --cached plan.txt"
+  ],
+  [
+    "Publish the plan locally",
+    "cd /data/repo/lab && git add plan.txt && git commit -m plan"
+  ],
+  [
+    "Inspect unstaged work",
+    "cd /data/repo/lab && echo beta > plan.txt && git diff"
+  ],
+  [
+    "Discard a local edit",
+    "cd /data/repo/lab && git restore plan.txt"
+  ],
+  [
+    "Prepare a change",
+    "cd /data/repo/lab && echo beta > plan.txt && git add plan.txt"
+  ],
+  [
+    "Restore the index",
+    "cd /data/repo/lab && git restore --staged plan.txt"
+  ],
+  [
+    "Commit tracked edits",
+    "cd /data/repo/lab && git commit -am 'Update plan'"
+  ],
+  [
+    "Move a tracked file",
+    "cd /data/repo/lab && git mv plan.txt roadmap.txt"
+  ],
+  [
+    "Preserve history",
+    "cd /data/repo/lab && git commit -m rename && git log --follow -- roadmap.txt"
+  ],
+  [
+    "Create an annotated tag",
+    "cd /data/repo/lab && git tag -a baseline -m 'First baseline'"
+  ],
+  [
+    "Inspect a historical state",
+    "cd /data/repo/lab && git switch --detach baseline"
+  ],
+  [
+    "Protect detached work",
+    "cd /data/repo/lab && git switch -c rescue"
+  ],
+  [
+    "Save a recovery note",
+    "cd /data/repo/lab && echo recovered > note.txt && git add note.txt && git commit -m recovery"
+  ],
+  [
+    "Return to the release branch",
+    "cd /data/repo/lab && git switch main"
+  ],
+  [
+    "Restore from another branch",
+    "cd /data/repo/lab && git restore --source=rescue --staged --worktree note.txt"
+  ],
+  [
+    "Keep the recovered file",
+    "cd /data/repo/lab && git commit -m 'recover note'"
+  ],
+  [
+    "Name a stash",
+    "cd /data/repo/lab && echo trial > note.txt && git stash push -m experiment"
+  ],
+  [
+    "Apply without dropping",
+    "cd /data/repo/lab && git stash apply && git diff"
+  ],
+  [
+    "Remove a stash entry",
+    "cd /data/repo/lab && git stash drop"
+  ],
+  [
+    "Save the experiment",
+    "cd /data/repo/lab && git commit -am trial"
+  ],
+  [
+    "Move HEAD and keep staging",
+    "cd /data/repo/lab && git reset --soft HEAD~1"
+  ],
+  [
+    "Keep only working changes",
+    "cd /data/repo/lab && git reset --mixed HEAD"
+  ],
+  [
+    "Recover a lost commit",
+    "cd /data/repo/lab && git reflog && git branch recovered 'HEAD@{2}'"
+  ],
+  [
+    "Prepare parallel work",
+    "cd /data/repo/lab && git restore note.txt && git worktree add -b hotfix ../hotfix main"
+  ],
+  [
+    "Patch the release",
+    "cd /data/repo/lab && echo patched > ../hotfix/fix.txt && git -C ../hotfix add fix.txt && git -C ../hotfix commit -m patch"
+  ],
+  [
+    "Keep a merge boundary",
+    "cd /data/repo/lab && git merge --no-ff hotfix -m 'Merge hotfix'"
+  ],
+  [
+    "Clean up a worktree",
+    "cd /data/repo/lab && git worktree remove ../hotfix"
+  ],
+  [
+    "Tag a release candidate",
+    "cd /data/repo/lab && git tag rc1"
+  ],
+  [
+    "Create a local upstream",
+    "cd /data/repo/lab && git init --bare -b main ../upstream.git"
+  ],
+  [
+    "Link the team repository",
+    "cd /data/repo/lab && git remote add team ../upstream.git"
+  ],
+  [
+    "Set upstream tracking",
+    "cd /data/repo/lab && git push -u team main"
+  ],
+  [
+    "Publish a tag",
+    "cd /data/repo/lab && git push team rc1"
+  ],
+  [
+    "Share a branch",
+    "cd /data/repo/lab && git push team hotfix"
+  ],
+  [
+    "Retire the remote branch",
+    "cd /data/repo/lab && git push team --delete hotfix"
+  ],
+  [
+    "Rename the remote",
+    "cd /data/repo/lab && git remote rename team origin"
+  ],
+  [
+    "Document the release",
+    "cd /data/repo/lab && echo 'version 1.0' > RELEASE.md && git add RELEASE.md && git commit -m 'docs: release notes'"
+  ],
+  [
+    "Signpost the final version",
+    "cd /data/repo/lab && git tag -a v1.0.0 -m 'Release 1.0'"
+  ],
+  [
+    "Ship the release",
+    "cd /data/repo/lab && git push origin main --follow-tags && git show v1.0.0:RELEASE.md"
+  ]
+]

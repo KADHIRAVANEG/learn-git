@@ -1,0 +1,54 @@
+.rooms {
+  margin: 16px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.rooms h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 14px 0 8px;
+}
+.rooms details {
+  padding: 10px 0;
+  border-bottom: 1px solid #394555;
+}
+.rooms summary {
+  cursor: pointer;
+}
+.rooms form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.rooms input {
+  max-width: 100%;
+  min-width: 0;
+  background: #101824;
+  color: #e2ebfa;
+  border: 1px solid #42516a;
+  border-radius: 6px;
+  padding: 7px;
+  color-scheme: dark;
+}
+.rooms input[type="file"] {
+  display: block;
+  margin: 10px 0;
+}
+.rooms form button {
+  background: #28645d;
+  color: white;
+  padding: 8px 14px;
+  border-radius: 6px;
+}
+.rooms ol {
+  max-height: 210px;
+  overflow: auto;
+}
+.rooms li {
+  padding: 4px 0;
+}
+.rooms [role="status"] {
+  color: #ffca92;
+}

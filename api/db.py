@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine, Column, String, Boolean, DateTime
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker
 from datetime import datetime
 
@@ -28,7 +28,13 @@ class Progress(Base):
     completed_at = Column(DateTime, default=datetime.utcnow)
 
 
-Base.metadata.create_all(bind=engine)
+class Attempt(Base):
+    __tablename__ = "attempts"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(String, nullable=False, index=True)
+    task_id = Column(String, nullable=False)
+    passed = Column(Boolean, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 def get_db():
@@ -37,3 +43,43 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+class Classroom(Base):
+    __tablename__ = "classrooms"
+    code = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    announcement = Column(String, default="")
+    target = Column(Integer, default=0)
+    deadline = Column(String, default="")
+
+
+class Member(Base):
+    __tablename__ = "members"
+    code = Column(String, primary_key=True)
+    user_id = Column(String, primary_key=True)
+
+
+class Exam(Base):
+    __tablename__ = "exams"
+    id = Column(Integer, primary_key=True)
+    code = Column(String, nullable=False, index=True)
+    title = Column(String, nullable=False)
+    opens = Column(Integer, nullable=False)
+    closes = Column(Integer, nullable=False)
+    minutes = Column(Integer, nullable=False)
+    amount = Column(Integer, nullable=False)
+    marks = Column(Integer, nullable=False)
+    hints = Column(Boolean, nullable=False)
+
+
+class Sitting(Base):
+    __tablename__ = "sittings"
+    exam_id = Column(Integer, primary_key=True)
+    student = Column(String, primary_key=True)
+    token = Column(String, unique=True, nullable=False)
+    questions = Column(String, nullable=False)
+    deadline = Column(Integer, nullable=False, index=True)
+    submitted = Column(Integer)
+    lease = Column(Integer, default=0, nullable=False)
+    results = Column(String)

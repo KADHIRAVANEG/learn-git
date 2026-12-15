@@ -1,0 +1,21 @@
+#!/bin/bash
+# Record only successful exercise categories, never command lines or file content.
+/usr/bin/git "$@"
+result=$?
+if [[ $result == 0 && $PWD == /data/repo ]]; then
+  event=
+  case "$1" in
+    status|show|blame|shortlog|revert|cherry-pick|merge) event=$1 ;;
+    log) [[ " $* " == *" --oneline "* ]] && event=log ;;
+    diff) [[ " $* " =~ " --"(cached|staged)" " ]] && event=diff ;;
+    commit) [[ " $* " == *" --amend "* ]] && event=amend ;;
+    stash) [[ $2 == pop ]] && event=pop ;;
+    reset) [[ $2 == --hard ]] && event=reset ;;
+    rebase) [[ $2 == -i || $2 == --interactive ]] && event=interactive ;;
+  esac
+  if [[ -n $event ]]; then
+    mkdir -p /data/.lessons
+    touch "/data/.lessons/$event"
+  fi
+fi
+exit "$result"
