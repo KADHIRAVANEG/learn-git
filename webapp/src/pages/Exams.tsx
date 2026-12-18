@@ -1,3 +1,4 @@
+import QuestionBuilder from "./QuestionBuilder";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -53,6 +54,7 @@ const local = (d: Date) =>
     .toISOString()
     .slice(0, 16);
 export default function Exams() {
+  const [selected, setSelected] = useState<number[]>([]);
   const [admin, setAdmin] = useState(false);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
@@ -236,6 +238,7 @@ export default function Exams() {
                     marks: Number(d.get("marks")),
                     amount: Number(d.get("amount")),
                     hints: d.has("hints"),
+                    question_ids: selected,
                   });
                   await load();
                   form.reset();
@@ -243,6 +246,7 @@ export default function Exams() {
               }}
             >
               <h2>Schedule a practical</h2>
+              <QuestionBuilder selected={selected} onSelect={setSelected}/>
               <label>
                 Title
                 <input name="title" required maxLength={100} />

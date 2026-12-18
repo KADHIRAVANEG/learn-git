@@ -224,3 +224,11 @@ The six built-in objectives cover committed content, branch state, annotated tag
 This is a practical assessment tool. It does not proctor the student, restrict other browser tabs or verify identity beyond the signed-in classroom account. Use instructor review before relying on automated grades for consequential decisions.
 
 The exam browser regression uses the same loopback Playwright configuration as the course walkthrough. On a disposable installation with one classroom and an enrolled student, set TEST_TEACHER, TEST_TEACHER_PASSWORD, TEST_STUDENT and TEST_STUDENT_PASSWORD to the test accounts and run `node tests/exams.cjs`. It creates two real one-minute exams and checks manual submission, reconnection, mobile layout, CSV grades and unattended submission.
+
+## Custom examination builder
+
+In the exam scheduling form, expand **Custom question bank**. Save reusable questions with a title, instructions, optional hint, difficulty, two criteria and optional starting files. Edit a saved question or select it into the exam pool. Choose a draw count no larger than the selected pool. An empty selection uses the original six objectives.
+
+Criteria support committed files, exact content lines, branches, annotated tags, minimum commit counts and exact subjects. Each criterion earns half the question marks. Starting files use JSON mapping relative paths to text, for example `{"answer.txt":"Edit this file\n"}`. Files from the entire selected pool are combined and committed before the timer shell opens. Conflicting contents for the same path are rejected. Templates are limited to 20 files and 64 KB. Difficulty labels help instructors organize questions. They do not affect random selection.
+
+Scheduled custom exams retain a snapshot of instructions, hints, criteria and starting files. Editing a reusable question affects future schedules. The current builder uses structured criteria and text file templates. It does not accept arbitrary grading scripts or uploaded Git archives. See [release verification](docs/RELEASE-VERIFICATION.md) for the deployment status.
