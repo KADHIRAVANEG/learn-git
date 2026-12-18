@@ -34,7 +34,7 @@ Practice checks combine repository state and successful command markers. The pus
 
 ## Exam changes
 
-The fixed question bank and two criteria per question live in api/exam_workspace.py. Scheduling and durable attempts live in api/routes/exams.py. Published exams reference bank identifiers, so keep their meanings stable while any attempt or retained result depends on them. The custom question builder is not implemented.
+The fixed question bank and two criteria per question live in api/exam_workspace.py. Scheduling and durable attempts live in api/routes/exams.py. Published exams reference bank identifiers, so keep their meanings stable while any attempt or retained result depends on them. Reusable custom questions use validated specifications in api/question_bank.py. Custom exams snapshot specifications and starting files when scheduled. Add criterion types with literal argument handling and grading tests.
 
 Add a new Alembic revision for schema changes. Test fresh installation and upgrades with existing records. API startup runs migrations before starting Uvicorn.
 

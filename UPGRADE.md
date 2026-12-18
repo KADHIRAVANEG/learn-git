@@ -33,3 +33,7 @@ Upgrade the API, Caddy configuration and frontend together, outside any open exa
 Each attempt uses one additional container and a named volume prefixed with exam-. Student access ends when the timer expires or the student submits. The stopped volume stays available for instructor review and recovery. Include exam volumes and SQLite in backups and plan storage retention before scheduling a class. No automatic volume deletion is enabled. The admin API blocks deleting an account associated with exam attempts to preserve records.
 
 When grading encounters an infrastructure error, the attempt stays submitted and the worker retries after the 90-second claim expires. Inspect API logs if an attempt remains in grading. Avoid changing objective identifiers or grading logic during an exam. Test capacity on the intended host before scheduling simultaneous sessions.
+
+## Custom builder migration
+
+Revision 05_builder adds reusable questions and nullable bank and files columns on exams. Existing exams continue using built-in objectives. Deploy the API and frontend together. Custom schedules retain snapshots when question definitions are edited.

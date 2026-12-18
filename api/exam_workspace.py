@@ -1,5 +1,8 @@
 """Run a timed shell and inspect the stopped volume in a separate read-only container."""
 import time
+import io
+import tarfile
+import base64
 import hmac
 import os
 from docker.errors import NotFound, APIError
@@ -30,7 +33,7 @@ def credential(token):
     return "exam:" + hmac.digest(key, ("terminal/" + token).encode(), "sha256").hex()
 
 
-def ensure(token, deadline):
+def ensure(token, deadline, files=None):
     client = wm.client()
     name = "exam-" + token
     try:
@@ -40,13 +43,29 @@ def ensure(token, deadline):
         existing.remove(force=True)
     except NotFound:
         pass
+    if files:
+        payload = io.BytesIO()
+        with tarfile.open(fileobj=payload, mode='w') as archive:
+            for path, content in files.items():
+                info = tarfile.TarInfo(path)
+                raw = content.encode()
+                info.size, info.mode = len(raw), 0o644
+                archive.addfile(info, io.BytesIO(raw))
+        encoded = base64.b64encode(payload.getvalue()).decode()
+        client.containers.run(wm.WORKSPACE_IMAGE, ['sh', '-ec', 'echo "$1" | base64 -d > /data/template.tar', 'seed', encoded],
+                              volumes={name: {'bind': '/data', 'mode': 'rw'}}, network_mode='none', remove=True, **LIMITS)
     # The shell is terminated by the container clock even during API downtime.
     command = """set -e
     left=$(( $1 - $(date +%s) ))
     [ "$left" -gt 0 ]
     mkdir -p /data/repo
     cd /data/repo
-    if [ ! -d .git ]; then /usr/bin/git init -q -b main; fi
+    if [ ! -d .git ]; then
+      if [ -f /data/template.tar ]; then tar xf /data/template.tar; fi
+      /usr/bin/git init -q -b main
+      if [ -f /data/template.tar ]; then /usr/bin/git add .; /usr/bin/git commit -qm 'Exam starting files'; fi
+    fi
+    touch /data/.exam-ready
     exec timeout -s KILL "$left" ttyd -c "$2" -W -p 7681 bash --norc
     """
     try:
@@ -57,13 +76,15 @@ def ensure(token, deadline):
         if exc.status_code != 409 or client.containers.get(name).status != "running":
             raise
     for _ in range(30):
-        if client.containers.get(name).status == "running":
+        if (client.containers.get(name).status == "running"
+                and client.containers.get(name).exec_run(["test", "-f", "/data/.exam-ready"]).exit_code == 0):
             return
         time.sleep(.1)
     raise RuntimeError("Exam terminal did not start")
 
 
-def grade(token, questions):
+def grade(token, questions, bank=None):
+    bank = bank or BANK
     client = wm.client()
     name = "exam-" + token
     try:
@@ -71,7 +92,7 @@ def grade(token, questions):
     except NotFound:
         pass
     client.volumes.get(name)  # Never create a blank replacement when grading.
-    checks = [test for q in questions for test in BANK[q][2:]]
+    checks = [test for q in questions for test in bank[q][2:]]
     script = "cd /data/repo || exit 2\n" + "\n".join(
         f"if ( {test} ) >/dev/null 2>&1; then echo 1; else echo 0; fi" for test in checks)
     raw = client.containers.run(wm.WORKSPACE_IMAGE, ["timeout", "15", "sh", "-c", script],

@@ -1,3 +1,4 @@
+from ..question_bank import QuestionSpec
 import csv
 import io
 import json
@@ -12,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import exam_workspace as workspace
-from ..db import Classroom, Exam, Member, SessionLocal, Sitting, User, get_db
+from ..db import Classroom, Exam, Member, SessionLocal, Sitting, User, Question, get_db
 from ..deps import get_admin_user, get_current_user
 
 router = APIRouter()
@@ -32,6 +33,7 @@ class Schedule(BaseModel):
     amount: int = Field(ge=1, le=len(workspace.BANK))
     marks: int = Field(ge=1, le=100)
     hints: bool = False
+    question_ids: list[int] = Field(default_factory=list, max_length=50)
 
 
 def student_exam(db, exam_id, student):
@@ -42,6 +44,7 @@ def student_exam(db, exam_id, student):
 
 
 def summary(exam, sitting):
+    bank = json.loads(exam.bank) if exam.bank else workspace.BANK
     data = dict(id=exam.id, title=exam.title, code=exam.code, opens=exam.opens, closes=exam.closes, minutes=exam.minutes,
                 amount=exam.amount, marks=exam.marks, hints=exam.hints, now=now(), total=exam.amount * exam.marks)
     if sitting:
@@ -49,7 +52,7 @@ def summary(exam, sitting):
         results = json.loads(sitting.results) if sitting.results else None
         data.update(deadline=sitting.deadline, submitted=sitting.submitted,
                     score=sum(results) * exam.marks / 2 if results else None,
-                    questions=[dict(text=workspace.BANK[q][0], hint=workspace.BANK[q][1] if exam.hints else None,
+                    questions=[dict(text=bank[q][0], hint=bank[q][1] if exam.hints else None,
                                     earned=results[i] * exam.marks / 2 if results else None) for i, q in enumerate(ids)])
     return data
 
@@ -58,7 +61,28 @@ def summary(exam, sitting):
 def schedule(data: Schedule, admin=Depends(get_admin_user), db: Session = Depends(get_db)):
     if not db.get(Classroom, data.code) or data.closes <= max(now(), data.opens):
         raise HTTPException(400, "Select a classroom and a closing time after opening and after now.")
-    exam = Exam(**data.model_dump())
+    values = data.model_dump(exclude={'question_ids'})
+    bank, files = {}, {}
+    for identifier in dict.fromkeys(data.question_ids):
+        row = db.get(Question, identifier)
+        if not row:
+            raise HTTPException(400, 'Unknown question')
+        spec = QuestionSpec.model_validate_json(row.spec)
+        bank[str(identifier)] = spec.bank_entry()
+        for path, content in spec.files.items():
+            if path in files and files[path] != content:
+                raise HTTPException(400, 'Conflicting template file: ' + path)
+            files[path] = content
+    paths = sorted(files)
+    if any(b.startswith(a + '/') for a in paths for b in paths if a != b):
+        raise HTTPException(400, 'Template file and directory paths conflict')
+    if sum(len(v.encode()) for v in files.values()) > 64000:
+        raise HTTPException(400, 'Combined template exceeds 64 KB')
+    if bank:
+        if data.amount > len(bank):
+            raise HTTPException(400, 'Select at least as many questions as the draw count')
+        values.update(bank=json.dumps(bank), files=json.dumps(files))
+    exam = Exam(**values)
     db.add(exam)
     db.commit()
     return summary(exam, None)
@@ -81,7 +105,7 @@ def start(exam_id: int, user=Depends(get_current_user), db: Session = Depends(ge
     key = (exam_id, user)
     attempt = db.get(Sitting, key)
     if not attempt:
-        selected = secrets.SystemRandom().sample(list(workspace.BANK), exam.amount)
+        selected = secrets.SystemRandom().sample(list(json.loads(exam.bank) if exam.bank else workspace.BANK), exam.amount)
         attempt = Sitting(exam_id=exam_id, student=user, token=secrets.token_hex(16), questions=json.dumps(selected),
                           deadline=min(exam.closes, instant + exam.minutes * 60))
         db.add(attempt)
@@ -93,7 +117,7 @@ def start(exam_id: int, user=Depends(get_current_user), db: Session = Depends(ge
     if attempt.submitted or now() >= attempt.deadline:
         raise HTTPException(409, "This attempt is closed")
     try:
-        workspace.ensure(attempt.token, attempt.deadline)
+        workspace.ensure(attempt.token, attempt.deadline, json.loads(exam.files)) if exam.files else workspace.ensure(attempt.token, attempt.deadline)
     except Exception:
         log.exception("Exam startup failed")
         raise HTTPException(503, "Terminal unavailable. Resume to retry. Your original deadline applies.")
@@ -115,7 +139,9 @@ def finish(db, key):
     if claimed:
         attempt = db.get(Sitting, key)
         try:
-            scores = workspace.grade(attempt.token, json.loads(attempt.questions))
+            exam = db.get(Exam, key[0])
+            args = (attempt.token, json.loads(attempt.questions))
+            scores = workspace.grade(*args, bank=json.loads(exam.bank)) if exam.bank else workspace.grade(*args)
         except Exception:
             log.exception("Grading failed, retrying after lease expiry")
             return
@@ -156,7 +182,8 @@ def export(exam_id: int, admin=Depends(get_admin_user), db: Session = Depends(ge
         raise HTTPException(404, "Exam not found")
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Registration", "Status", "Score", "Maximum", *workspace.BANK])
+    bank = json.loads(exam.bank) if exam.bank else workspace.BANK
+    writer.writerow(["Registration", "Status", "Score", "Maximum", *bank])
     for member in db.query(Member).filter_by(code=exam.code).order_by(Member.user_id):
         name = member.user_id
         attempt = db.get(Sitting, (exam_id, name))
@@ -167,5 +194,28 @@ def export(exam_id: int, admin=Depends(get_admin_user), db: Session = Depends(ge
             status = "Graded" if attempt.results else "Grading" if attempt.submitted else "In progress"
             points = dict(zip(json.loads(attempt.questions), [q["earned"] for q in data["questions"]]))
         writer.writerow(["'" + name if name.startswith(("-", "+", "@", "=")) else name, status,
-                         data.get("score"), data["total"], *[points.get(q) for q in workspace.BANK]])
+                         data.get("score"), data["total"], *[points.get(q) for q in bank]])
     return Response(output.getvalue(), media_type="text/csv", headers={"Content-Disposition": f"attachment; filename=exam-{exam_id}.csv"})
+
+
+@router.get('/bank/questions')
+def questions(admin=Depends(get_admin_user), db: Session = Depends(get_db)):
+    return [dict(id=q.id, **json.loads(q.spec)) for q in db.query(Question).order_by(Question.id)]
+
+
+@router.post('/bank/questions')
+def save_question(data: QuestionSpec, admin=Depends(get_admin_user), db: Session = Depends(get_db)):
+    row = Question(spec=data.model_dump_json())
+    db.add(row)
+    db.commit()
+    return dict(id=row.id, **data.model_dump())
+
+
+@router.put('/bank/questions/{identifier}')
+def edit_question(identifier: int, data: QuestionSpec, admin=Depends(get_admin_user), db: Session = Depends(get_db)):
+    row = db.get(Question, identifier)
+    if not row:
+        raise HTTPException(404, 'Question not found')
+    row.spec = data.model_dump_json()
+    db.commit()
+    return {'ok': True}
