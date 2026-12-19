@@ -2,7 +2,19 @@
 
 > A hands-on, browser-based platform to learn Git by **actually using it** — not by reading about it.
 
+
 Students register, get an isolated terminal in the browser, and complete 70 real Git tasks — checked through repository state and successful command activity.
+
+## Demo video
+
+Click the preview to watch the real, captioned demonstration.
+
+<p align="center">
+  <a href="docs/media/learn-git-demo.mp4">
+    <img src="docs/media/learn-git-demo.gif" alt="Learn Git in a real terminal video preview" width="920">
+  </a>
+</p>
+
 
 ---
 
